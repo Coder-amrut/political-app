@@ -23,6 +23,25 @@ export function AuthProvider({ children }) {
       return;
     }
 
+    const token = getToken();
+    if (token && token.startsWith('demo_token_')) {
+      try {
+        const cached = localStorage.getItem('worker_cached_user');
+        if (cached) {
+          setUser(JSON.parse(cached));
+          setLoading(false);
+          return;
+        }
+      } catch {
+        // fall through to clear invalid cache
+      }
+      removeToken();
+      localStorage.removeItem('worker_cached_user');
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const currentUser = await authService.getCurrentUser();
       const userData = currentUser?.user || currentUser;
@@ -91,7 +110,10 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try {
-      await authService.logoutUser();
+      const token = getToken();
+      if (token && !token.startsWith('demo_token_')) {
+        await authService.logoutUser();
+      }
     } catch {
       // ignore
     } finally {

@@ -70,16 +70,13 @@ const marathi = {
   'No stations are loaded for this district and assembly yet.': 'या जिल्हा आणि विधानसभेसाठी मतदान केंद्रांचा डेटा अद्याप उपलब्ध नाही.',
   'Choose the required filters first': 'प्रथम आवश्यक फिल्टर निवडा',
   'Choose context filters first; polling station results are loaded from the backend for this district and assembly.': 'प्रथम संदर्भ फिल्टर निवडा; या जिल्हा आणि विधानसभेसाठी मतदान केंद्रे बॅकएंडमधून लोड होतील.',
-  'Start Date': 'प्रारंभ तारीख', 'End Date': 'समाप्ती तारीख',
   'Searching…': 'शोधत आहे…', 'Project created successfully.': 'प्रकल्प यशस्वीरित्या तयार झाला.',
   'Project created. Assign officers below.': 'प्रकल्प तयार झाला. खाली अधिकारी नियुक्त करा.',
   'Project members assigned successfully.': 'प्रकल्प सदस्य यशस्वीरित्या नियुक्त केले.',
   'Could not load officers.': 'अधिकारी लोड करता आले नाहीत.',
-  'No contact': 'संपर्क उपलब्ध नाही', 'No records to show.': 'दाखवण्यासाठी नोंदी नाहीत.',
-  'Choose context filters first; polling station results are loaded from the backend for this district and assembly.': 'प्रथम संदर्भ फिल्टर निवडा; या जिल्हा आणि विधानसभेसाठी मतदान केंद्रे बॅकएंडमधून लोड होतील.',
+  'No contact': 'संपर्क उपलब्ध नाही',
   'Search district in English or Marathi...': 'जिल्हा इंग्रजी किंवा मराठीत शोधा...',
   'Search assembly in English or Marathi...': 'विधानसभा इंग्रजी किंवा मराठीत शोधा...',
-  'Select a geographic scope to continue.': 'पुढे जाण्यासाठी भौगोलिक स्तर निवडा.',
   'Select →': 'निवडा →',
   'Change': 'बदला',
   'Click any option to select': 'निवडण्यासाठी पर्यायावर क्लिक करा',
@@ -94,7 +91,6 @@ const marathi = {
   'Remove member from project': 'प्रकल्पातून सदस्य काढून टाका',
   'All': 'सर्व',
   'Working': 'चालू',
-  'Actions': 'कृती',
   'Completed': 'पूर्ण झाले',
   '✓ Completed': '✓ पूर्ण झाले',
   'Assigned members': 'नियुक्त सदस्य',
@@ -128,24 +124,18 @@ const marathi = {
   'Districts * (select multiple)': 'जिल्हे * (अनेक निवडा)',
   'Select All': 'सर्व निवडा',
   'Clear All': 'सर्व काढा',
-  'Clear': 'काढा',
   'Choose one or multiple districts to load their talukas and villages below.': 'खालील तालुके आणि गावे पाहण्यासाठी एक किंवा अनेक जिल्हे निवडा.',
-  'Taluka (select multiple)': 'तालुका (अनेक निवडा)',
-  'Village (select multiple)': 'गाव (अनेक निवडा)',
-  'Polling Station (select multiple)': 'मतदान केंद्र (अनेक निवडा)',
-  'Taluka (optional, multiple)': 'तालुका (पर्यायी, अनेक)',
-  'Village (optional, multiple)': 'गाव (पर्यायी, अनेक)',
-  'Polling Station * (select multiple)': 'मतदान केंद्र * (अनेक निवडा)',
 };
 
 export function translateText(text, language = 'en') {
   if (language !== 'mr' || typeof text !== 'string') return text;
+  if (marathi[text]) return marathi[text];
   if (text.startsWith('Search ') && text.endsWith(' in English or Marathi...')) {
     const label = text.slice(7, -25);
     return `${label} इंग्रजी किंवा मराठीत शोधा...`;
   }
   if (text.startsWith('Administration / ')) return `प्रशासन / ${translateText(text.slice('Administration / '.length), language)}`;
-  return marathi[text] || text;
+  return text;
 }
 
 export function translateTree(node, language = 'en') {

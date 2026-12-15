@@ -43,13 +43,13 @@ Route::prefix('auth')->group(function () {
     Route::post('/dev-login', [AuthController::class, 'devLogin']);
 
     // OTP endpoints for Worker login / registration
-    Route::post('/send-otp', [AuthController::class, 'sendOtp']);
-    Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
+    Route::post('/send-otp', [AuthController::class, 'sendOtp'])->middleware('throttle:10,1');
+    Route::post('/verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
 
     // Forgot Password Flow via Registered Phone & SMS OTP
-    Route::post('/forgot-password/send-otp', [AuthController::class, 'forgotPasswordSendOtp']);
-    Route::post('/forgot-password/verify-otp', [AuthController::class, 'forgotPasswordVerifyOtp']);
-    Route::post('/forgot-password/reset', [AuthController::class, 'forgotPasswordReset']);
+    Route::post('/forgot-password/send-otp', [AuthController::class, 'forgotPasswordSendOtp'])->middleware('throttle:10,1');
+    Route::post('/forgot-password/verify-otp', [AuthController::class, 'forgotPasswordVerifyOtp'])->middleware('throttle:10,1');
+    Route::post('/forgot-password/reset', [AuthController::class, 'forgotPasswordReset'])->middleware('throttle:10,1');
 
     // Authenticated-only auth endpoints
     Route::middleware('auth:sanctum')->group(function () {
@@ -92,7 +92,7 @@ Route::prefix('master-data')->group(function () {
 
     // GET /api/master-data/talukas?district_code=466
     Route::get('/talukas', [MasterDataController::class, 'talukas']);
-    Route::post('/talukas', [MasterDataController::class, 'storeTaluka']);
+    Route::post('/talukas', [MasterDataController::class, 'storeTaluka'])->middleware(['auth:sanctum', EnsureAdmin::class]);
 
     // GET /api/master-data/villages?district_code=466&taluka_code=4201
     Route::get('/villages', [MasterDataController::class, 'villages']);
@@ -275,20 +275,7 @@ Route::prefix('admin')
         Route::post('/forgot-password/request-otp', [AdminAdvancedController::class, 'forgotPasswordRequestOtp']);
         Route::post('/forgot-password/verify-otp', [AdminAdvancedController::class, 'forgotPasswordVerifyOtp']);
 
-        // 9. Roles & Permissions Management
-        Route::get('/roles', [RoleController::class, 'index']);
-        Route::get('/permissions', [RoleController::class, 'permissions']);
-        Route::get('/permissions/{permissionId}/users', [RoleController::class, 'getPermissionUsers']);
-        Route::put('/roles/{roleId}/permissions', [RoleController::class, 'syncPermissions']);
-        Route::post('/roles/{roleId}/permissions/give', [RoleController::class, 'givePermission']);
-        Route::delete('/roles/{roleId}/permissions/{permissionId}', [RoleController::class, 'revokePermission']);
-        Route::get('/users-list', [RoleController::class, 'getUsersList']);
-        Route::get('/users/{userId}/permissions', [RoleController::class, 'getUserPermissions']);
-        Route::put('/users/{userId}/permissions', [RoleController::class, 'syncUserPermissions']);
-        Route::post('/users/{userId}/permissions/give', [RoleController::class, 'giveUserPermission']);
-        Route::delete('/users/{userId}/permissions/{permissionId}', [RoleController::class, 'revokeUserPermission']);
-
-        // 10. Election Analysis Desk
+        // 9. Election Analysis Desk
         Route::get('/election-analyses', [ElectionAnalysisController::class, 'index']);
         Route::post('/election-analyses', [ElectionAnalysisController::class, 'store']);
         Route::get('/election-analyses/{idOrUuid}', [ElectionAnalysisController::class, 'show']);
@@ -296,8 +283,8 @@ Route::prefix('admin')
         Route::delete('/election-analyses/{idOrUuid}', [ElectionAnalysisController::class, 'destroy']);
     });
 
-// Direct/Fallback Election Analysis endpoints (accessible for desk and admin panel)
-Route::prefix('election-analyses')->group(function () {
+// Authenticated Election Analysis endpoints (for Officer/Admin desk)
+Route::prefix('election-analyses')->middleware(['auth:sanctum'])->group(function () {
     Route::get('/', [ElectionAnalysisController::class, 'index']);
     Route::post('/', [ElectionAnalysisController::class, 'store']);
     Route::get('/{idOrUuid}', [ElectionAnalysisController::class, 'show']);
@@ -305,18 +292,9 @@ Route::prefix('election-analyses')->group(function () {
     Route::delete('/{idOrUuid}', [ElectionAnalysisController::class, 'destroy']);
 });
 
-// Direct & Dynamic Voter List, Booths and Election Prabhari Routes
-Route::get('/voters-list', [NetaDashboardController::class, 'votersList']);
-Route::post('/voters-list', [NetaDashboardController::class, 'storeVoter']);
-Route::post('/voters-list/upload', [NetaDashboardController::class, 'uploadVoters']);
-Route::get('/voter-list/village-statistics', [NetaDashboardController::class, 'getVillageStatistics']);
-Route::post('/voter-list/village', [NetaDashboardController::class, 'storeVillage']);
-Route::post('/voter-list/upload-village-pdf', [NetaDashboardController::class, 'uploadVillagePdf']);
-Route::get('/voter-list/booths-directory', [NetaDashboardController::class, 'getBoothsDirectory']);
-
-// Public admin forgot password routes
-Route::post('/admin/forgot-password/request-otp', [AdminAdvancedController::class, 'forgotPasswordRequestOtp']);
-Route::post('/admin/forgot-password/verify-otp', [AdminAdvancedController::class, 'forgotPasswordVerifyOtp']);
+// Public admin forgot password routes (rate-limited)
+Route::post('/admin/forgot-password/request-otp', [AdminAdvancedController::class, 'forgotPasswordRequestOtp'])->middleware('throttle:5,1');
+Route::post('/admin/forgot-password/verify-otp', [AdminAdvancedController::class, 'forgotPasswordVerifyOtp'])->middleware('throttle:5,1');
 
 // ---------------------------------------------------------------------------
 // Neta / Officer Command App Endpoints (requires Sanctum token)
@@ -359,7 +337,13 @@ Route::prefix('neta')
 // ---------------------------------------------------------------------------
 // Worker / Karyakarta App Endpoints
 // ---------------------------------------------------------------------------
-Route::prefix('worker')->group(function () {
+// Public EVM ballot viewing & voting (for shared WhatsApp ballot links)
+Route::get('/worker/evm/election', [KarkartaEvmController::class, 'getElectionData']);
+Route::post('/worker/evm/vote', [KarkartaEvmController::class, 'castVote'])->middleware('throttle:30,1');
+Route::get('/officer/evm/election', [KarkartaEvmController::class, 'getElectionData']);
+Route::post('/officer/evm/vote', [KarkartaEvmController::class, 'castVote'])->middleware('throttle:30,1');
+
+Route::prefix('worker')->middleware(['auth:sanctum'])->group(function () {
     Route::get('/overview', [WorkerDashboardController::class, 'overview']);
     Route::get('/castes', [WorkerDashboardController::class, 'getCastes']);
     Route::get('/profile', [WorkerDashboardController::class, 'getProfile']);
@@ -388,10 +372,8 @@ Route::prefix('worker')->group(function () {
     Route::get('/candidates', [WorkerDashboardController::class, 'getCandidates']);
     Route::post('/vote', [WorkerDashboardController::class, 'castVote']);
 
-    // EVM Demo & Voting System (karkarta_ tables)
+    // EVM Demo & Voting System Admin Management (authenticated)
     Route::prefix('evm')->group(function () {
-        Route::get('/election', [KarkartaEvmController::class, 'getElectionData']);
-        Route::post('/vote', [KarkartaEvmController::class, 'castVote']);
         Route::post('/candidate', [KarkartaEvmController::class, 'addCandidate']);
         Route::put('/candidate/{id}', [KarkartaEvmController::class, 'updateCandidate'])->whereNumber('id');
         Route::delete('/candidate/{id}', [KarkartaEvmController::class, 'deleteCandidate'])->whereNumber('id');
@@ -408,7 +390,7 @@ Route::prefix('worker')->group(function () {
 });
 
 // Officer Alias Group
-Route::prefix('officer')->group(function () {
+Route::prefix('officer')->middleware(['auth:sanctum'])->group(function () {
     Route::get('/overview', [WorkerDashboardController::class, 'overview']);
     Route::get('/castes', [WorkerDashboardController::class, 'getCastes']);
     Route::get('/profile', [WorkerDashboardController::class, 'getProfile']);
@@ -437,10 +419,8 @@ Route::prefix('officer')->group(function () {
     Route::get('/candidates', [WorkerDashboardController::class, 'getCandidates']);
     Route::post('/vote', [WorkerDashboardController::class, 'castVote']);
 
-    // EVM Demo & Voting System (karkarta_ tables)
+    // EVM Demo & Voting System Admin Management (authenticated)
     Route::prefix('evm')->group(function () {
-        Route::get('/election', [KarkartaEvmController::class, 'getElectionData']);
-        Route::post('/vote', [KarkartaEvmController::class, 'castVote']);
         Route::post('/candidate', [KarkartaEvmController::class, 'addCandidate']);
         Route::put('/candidate/{id}', [KarkartaEvmController::class, 'updateCandidate'])->whereNumber('id');
         Route::delete('/candidate/{id}', [KarkartaEvmController::class, 'deleteCandidate'])->whereNumber('id');
@@ -456,22 +436,24 @@ Route::prefix('officer')->group(function () {
     Route::post('/chatbot/query', [AdminChatbotController::class, 'handleQuery']);
 });
 
-// Direct & Dynamic Voter List, Booths and Election Prabhari Routes
-Route::get('/voters-list', [NetaDashboardController::class, 'votersList']);
-Route::post('/voters-list', [NetaDashboardController::class, 'storeVoter']);
-Route::post('/voters-list/upload', [NetaDashboardController::class, 'uploadVoters']);
-Route::get('/voter-list/village-statistics', [NetaDashboardController::class, 'getVillageStatistics']);
-Route::post('/voter-list/village', [NetaDashboardController::class, 'storeVillage']);
-Route::post('/voter-list/upload-village-pdf', [NetaDashboardController::class, 'uploadVillagePdf']);
-Route::get('/voter-list/booths-directory', [NetaDashboardController::class, 'getBoothsDirectory']);
-Route::get('/geography-filters', [NetaDashboardController::class, 'geographyFilters']);
-Route::get('/booths', [NetaDashboardController::class, 'booths']);
-Route::get('/election-prabharis', [NetaDashboardController::class, 'getElectionPrabharis']);
-Route::post('/election-prabharis', [NetaDashboardController::class, 'storeElectionPrabhari']);
-Route::put('/election-prabharis/{id}', [NetaDashboardController::class, 'updateElectionPrabhari'])->whereNumber('id');
-Route::delete('/election-prabharis/{id}', [NetaDashboardController::class, 'deleteElectionPrabhari'])->whereNumber('id');
-Route::get('/elections-list', [NetaDashboardController::class, 'getElectionsList']);
-Route::get('/app-registered-users', [NetaDashboardController::class, 'getRegisteredUsers']);
+// Direct & Dynamic Voter List, Booths and Election Prabhari Routes (Authenticated)
+Route::middleware(['auth:sanctum'])->group(function () {
+    Route::get('/voters-list', [NetaDashboardController::class, 'votersList']);
+    Route::post('/voters-list', [NetaDashboardController::class, 'storeVoter']);
+    Route::post('/voters-list/upload', [NetaDashboardController::class, 'uploadVoters']);
+    Route::get('/voter-list/village-statistics', [NetaDashboardController::class, 'getVillageStatistics']);
+    Route::post('/voter-list/village', [NetaDashboardController::class, 'storeVillage']);
+    Route::post('/voter-list/upload-village-pdf', [NetaDashboardController::class, 'uploadVillagePdf']);
+    Route::get('/voter-list/booths-directory', [NetaDashboardController::class, 'getBoothsDirectory']);
+    Route::get('/geography-filters', [NetaDashboardController::class, 'geographyFilters']);
+    Route::get('/booths', [NetaDashboardController::class, 'booths']);
+    Route::get('/election-prabharis', [NetaDashboardController::class, 'getElectionPrabharis']);
+    Route::post('/election-prabharis', [NetaDashboardController::class, 'storeElectionPrabhari']);
+    Route::put('/election-prabharis/{id}', [NetaDashboardController::class, 'updateElectionPrabhari'])->whereNumber('id');
+    Route::delete('/election-prabharis/{id}', [NetaDashboardController::class, 'deleteElectionPrabhari'])->whereNumber('id');
+    Route::get('/elections-list', [NetaDashboardController::class, 'getElectionsList']);
+    Route::get('/app-registered-users', [NetaDashboardController::class, 'getRegisteredUsers']);
+});
 
 
 

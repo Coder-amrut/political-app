@@ -395,145 +395,10 @@ export const MASTER_GEOGRAPHY = {
   }
 };
 
-// Default initial dataset representing authentic Maharashtra Election Voter List covering all Talukas & Villages
-const RAW_INITIAL_VOTERS = [
-  // सांगली - मिरज
-  { id: 1, epic_no: 'MT/44/282/001001', name_mr: 'रमेश पांडुरंग पाटील', name_en: 'Ramesh Pandurang Patil', relative_mr: 'पांडुरंग पाटील (वडील)', age: 52, gender: 'male', house_no: '१४२/अ', village: 'माधवनगर', taluka: 'मिरज', district: 'सांगली', booth_no: '१', booth_name: 'जिल्हा परिषद प्राथमिक शाळा, माधवनगर खोली क्र. १' },
-  { id: 2, epic_no: 'MT/44/282/001002', name_mr: 'सुनिता रमेश पाटील', name_en: 'Sunita Ramesh Patil', relative_mr: 'रमेश पाटील (पती)', age: 48, gender: 'female', house_no: '१४२/अ', village: 'माधवनगर', taluka: 'मिरज', district: 'सांगली', booth_no: '१', booth_name: 'जिल्हा परिषद प्राथमिक शाळा, माधवनगर खोली क्र. १' },
-  { id: 3, epic_no: 'MT/44/282/001003', name_mr: 'अमित रमेश पाटील', name_en: 'Amit Ramesh Patil', relative_mr: 'रमेश पाटील (वडील)', age: 24, gender: 'male', house_no: '१४२/अ', village: 'माधवनगर', taluka: 'मिरज', district: 'सांगली', booth_no: '१', booth_name: 'जिल्हा परिषद प्राथमिक शाळा, माधवनगर खोली क्र. १' },
-  { id: 4, epic_no: 'MT/44/282/001004', name_mr: 'विकास संभाजी कदम', name_en: 'Vikas Sambhaji Kadam', relative_mr: 'संभाजी कदम (वडील)', age: 39, gender: 'male', house_no: '८९', village: 'बुधगाव', taluka: 'मिरज', district: 'सांगली', booth_no: '२', booth_name: 'ग्रामपंचायत प्राथमिक शाळा, बुधगाव' },
-  { id: 5, epic_no: 'MT/44/282/001005', name_mr: 'सचिन बबन सूर्यवंशी', name_en: 'Sachin Baban Suryavanshi', relative_mr: 'बबन सूर्यवंशी (वडील)', age: 31, gender: 'male', house_no: '१०३', village: 'कुपवाड', taluka: 'मिरज', district: 'सांगली', booth_no: '३', booth_name: 'महापालिका शाळा क्र. १५, कुपवाड' },
-  { id: 6, epic_no: 'MT/44/282/001006', name_mr: 'दीपक शंकर जाधव', name_en: 'Deepak Shankar Jadhav', relative_mr: 'शंकर जाधव (वडील)', age: 47, gender: 'male', house_no: '१२', village: 'हरिपूर', taluka: 'मिरज', district: 'सांगली', booth_no: '४', booth_name: 'प्राथमिक शाळा, हरिपूर' },
-  { id: 7, epic_no: 'MT/44/282/001007', name_mr: 'किरण मारुती भोसले', name_en: 'Kiran Maruti Bhosale', relative_mr: 'मारुती भोसले (वडील)', age: 36, gender: 'male', house_no: '७८', village: 'सांगली शहर', taluka: 'मिरज', district: 'सांगली', booth_no: '५', booth_name: 'सिटी हायस्कूल, सांगली' },
-  { id: 8, epic_no: 'MT/44/282/001008', name_mr: 'अविनाश विलास कोळी', name_en: 'Avinash Vilas Koli', relative_mr: 'विलास कोळी (वडील)', age: 29, gender: 'male', house_no: '५६', village: 'कवलापूर', taluka: 'मिरज', district: 'सांगली', booth_no: '६', booth_name: 'जि. प. शाळा कवलापूर' },
-  { id: 9, epic_no: 'MT/44/282/001009', name_mr: 'संतोष महादेव गुरव', name_en: 'Santosh Mahadev Gurav', relative_mr: 'महादेव गुरव (वडील)', age: 42, gender: 'male', house_no: '३३', village: 'बामणोली', taluka: 'मिरज', district: 'सांगली', booth_no: '७', booth_name: 'ग्रामपंचायत शाळा बामणोली' },
+// No hardcoded voter mock datasets - voters are loaded from the backend API
+const RAW_INITIAL_VOTERS = [];
 
-  // सांगली - तासगाव
-  { id: 10, epic_no: 'MT/44/283/001001', name_mr: 'सुनील दिनकर चव्हाण', name_en: 'Sunil Dinkar Chavan', relative_mr: 'दिनकर चव्हाण (वडील)', age: 50, gender: 'male', house_no: '११४', village: 'तासगाव शहर', taluka: 'तासगाव', district: 'सांगली', booth_no: '१', booth_name: 'नगरपरिषद प्राथमिक शाळा क्र. १, तासगाव' },
-  { id: 11, epic_no: 'MT/44/283/001002', name_mr: 'ज्ञानेश्वर बापू सावंत', name_en: 'Dnyaneshwar Bapu Sawant', relative_mr: 'बापू सावंत (वडील)', age: 58, gender: 'male', house_no: '२३०', village: 'सावळज', taluka: 'तासगाव', district: 'सांगली', booth_no: '२', booth_name: 'जिल्हा परिषद शाळा, सावळज' },
-  { id: 12, epic_no: 'MT/44/283/001003', name_mr: 'प्रशांत अशोक थोरात', name_en: 'Prashant Ashok Thorat', relative_mr: 'अशोक थोरात (वडील)', age: 33, gender: 'male', house_no: '१७', village: 'विसापूर', taluka: 'तासगाव', district: 'सांगली', booth_no: '३', booth_name: 'प्राथमिक शाळा विसापूर' },
-  { id: 13, epic_no: 'MT/44/283/001004', name_mr: 'संगीता प्रशांत थोरात', name_en: 'Sangeeta Prashant Thorat', relative_mr: 'प्रशांत थोरात (पती)', age: 30, gender: 'female', house_no: '१७', village: 'विसापूर', taluka: 'तासगाव', district: 'सांगली', booth_no: '३', booth_name: 'प्राथमिक शाळा विसापूर' },
-  { id: 14, epic_no: 'MT/44/283/001005', name_mr: 'अमोल आनंदा पाटील', name_en: 'Amol Ananda Patil', relative_mr: 'आनंदा पाटील (वडील)', age: 38, gender: 'male', house_no: '९५', village: 'मणेराजुरी', taluka: 'तासगाव', district: 'सांगली', booth_no: '४', booth_name: 'जि. प. शाळा मणेराजुरी' },
-
-  // सांगली - वाळवा / इस्लामपूर
-  { id: 15, epic_no: 'MT/44/284/001001', name_mr: 'विजय यशवंत पाटील', name_en: 'Vijay Yashwant Patil', relative_mr: 'यशवंत पाटील (वडील)', age: 45, gender: 'male', house_no: '६७', village: 'इस्लामपूर शहर', taluka: 'वाळवा / इस्लामपूर', district: 'सांगली', booth_no: '१', booth_name: 'उर्दू हायस्कूल, इस्लामपूर' },
-  { id: 16, epic_no: 'MT/44/284/001002', name_mr: 'वैशाली विजय पाटील', name_en: 'Vaishali Vijay Patil', relative_mr: 'विजय पाटील (पती)', age: 41, gender: 'female', house_no: '६७', village: 'इस्लामपूर शहर', taluka: 'वाळवा / इस्लामपूर', district: 'सांगली', booth_no: '१', booth_name: 'उर्दू हायस्कूल, इस्लामपूर' },
-  { id: 17, epic_no: 'MT/44/284/001003', name_mr: 'संदीप तुकाराम मोरे', name_en: 'Sandeep Tukaram More', relative_mr: 'तुकाराम मोरे (वडील)', age: 37, gender: 'male', house_no: '९१/अ', village: 'आष्टा', taluka: 'वाळवा / इस्लामपूर', district: 'सांगली', booth_no: '२', booth_name: 'शासकीय माध्यमिक शाळा, आष्टा' },
-  { id: 18, epic_no: 'MT/44/284/001004', name_mr: 'महेश आनंदा खोत', name_en: 'Mahesh Ananda Khot', relative_mr: 'आनंदा खोत (वडील)', age: 34, gender: 'male', house_no: '५४', village: 'कासेगाव', taluka: 'वाळवा / इस्लामपूर', district: 'सांगली', booth_no: '३', booth_name: 'कासेगाव शिक्षण संस्था शाळा' },
-  { id: 19, epic_no: 'MT/44/284/001005', name_mr: 'तानाजी रंगराव यादव', name_en: 'Tanaji Rangrao Yadav', relative_mr: 'रंगराव यादव (वडील)', age: 51, gender: 'male', house_no: '१२०', village: 'बोरगाव', taluka: 'वाळवा / इस्लामपूर', district: 'सांगली', booth_no: '४', booth_name: 'जि. प. प्राथमिक शाळा बोरगाव' },
-
-  // सांगली - जत
-  { id: 20, epic_no: 'MT/44/285/001001', name_mr: 'राजेंद्र बाबुराव शिंदे', name_en: 'Rajendra Baburao Shinde', relative_mr: 'बाबुराव शिंदे (वडील)', age: 53, gender: 'male', house_no: '१४', village: 'जत शहर', taluka: 'जत', district: 'सांगली', booth_no: '१', booth_name: 'पंचायत समिती प्राथमिक शाळा, जत' },
-  { id: 21, epic_no: 'MT/44/285/001002', name_mr: 'सीमा राजेंद्र शिंदे', name_en: 'Seema Rajendra Shinde', relative_mr: 'राजेंद्र शिंदे (पती)', age: 49, gender: 'female', house_no: '१४', village: 'जत शहर', taluka: 'जत', district: 'सांगली', booth_no: '१', booth_name: 'पंचायत समिती प्राथमिक शाळा, जत' },
-  { id: 22, epic_no: 'MT/44/285/001003', name_mr: 'बसवराज मल्लप्पा बिरादार', name_en: 'Basavraj Mallappa Biradar', relative_mr: 'मल्लप्पा बिरादार (वडील)', age: 46, gender: 'male', house_no: '६३', village: 'उमदी', taluka: 'जत', district: 'सांगली', booth_no: '२', booth_name: 'शासकीय हायस्कूल, उमदी' },
-  { id: 23, epic_no: 'MT/44/285/001004', name_mr: 'सिद्धाप्पा इराप्पा पाटील', name_en: 'Siddhappa Irappa Patil', relative_mr: 'इराप्पा पाटील (वडील)', age: 39, gender: 'male', house_no: '२९', village: 'संख', taluka: 'जत', district: 'सांगली', booth_no: '३', booth_name: 'जि. प. शाळा, संख' },
-  { id: 24, epic_no: 'MT/44/285/001005', name_mr: 'संजय आप्पासाहेब चव्हाण', name_en: 'Sanjay Appasaheb Chavan', relative_mr: 'आप्पासाहेब चव्हाण (वडील)', age: 41, gender: 'male', house_no: '८८', village: 'डफळापूर', taluka: 'जत', district: 'सांगली', booth_no: '४', booth_name: 'डफळापूर हायस्कूल' },
-
-  // सांगली - खानापूर / विटा
-  { id: 25, epic_no: 'MT/44/286/001001', name_mr: 'हणमंत तुकाराम बाबर', name_en: 'Hanmant Tukaram Babar', relative_mr: 'तुकाराम बाबर (वडील)', age: 48, gender: 'male', house_no: '४२', village: 'विटा शहर', taluka: 'खानापूर / विटा', district: 'सांगली', booth_no: '१', booth_name: 'विटा नगरपालिका मुलांची शाळा क्र. १' },
-  { id: 26, epic_no: 'MT/44/286/001002', name_mr: 'छाया हणमंत बाबर', name_en: 'Chhaya Hanmant Babar', relative_mr: 'हणमंत बाबर (पती)', age: 44, gender: 'female', house_no: '४२', village: 'विटा शहर', taluka: 'खानापूर / विटा', district: 'सांगली', booth_no: '१', booth_name: 'विटा नगरपालिका मुलांची शाळा क्र. १' },
-  { id: 27, epic_no: 'MT/44/286/001003', name_mr: 'सतीश विठ्ठल मोहिते', name_en: 'Satish Vitthal Mohite', relative_mr: 'विठ्ठल मोहिते (वडील)', age: 37, gender: 'male', house_no: '१५/ब', village: 'खानापूर', taluka: 'खानापूर / विटा', district: 'सांगली', booth_no: '२', booth_name: 'जि. प. प्राथमिक शाळा खानापूर' },
-  { id: 28, epic_no: 'MT/44/286/001004', name_mr: 'नितीन विष्णू पाटील', name_en: 'Nitin Vishnu Patil', relative_mr: 'विष्णू पाटील (वडील)', age: 32, gender: 'male', house_no: '६१', village: 'भाळवणी', taluka: 'खानापूर / विटा', district: 'सांगली', booth_no: '३', booth_name: 'ग्रामपंचायत कार्यालय भाळवणी' },
-
-  // सांगली - आटपाडी
-  { id: 29, epic_no: 'MT/44/287/001001', name_mr: 'तानाजी ज्ञानदेव पाटील', name_en: 'Tanaji Dnyandev Patil', relative_mr: 'ज्ञानदेव पाटील (वडील)', age: 55, gender: 'male', house_no: '७२', village: 'आटपाडी शहर', taluka: 'आटपाडी', district: 'सांगली', booth_no: '१', booth_name: 'आटपाडी हायस्कूल, मुख्य इमारत' },
-  { id: 30, epic_no: 'MT/44/287/001002', name_mr: 'दीपाली तानाजी पाटील', name_en: 'Deepali Tanaji Patil', relative_mr: 'तानाजी पाटील (पती)', age: 50, gender: 'female', house_no: '७२', village: 'आटपाडी शहर', taluka: 'आटपाडी', district: 'सांगली', booth_no: '१', booth_name: 'आटपाडी हायस्कूल, मुख्य इमारत' },
-  { id: 31, epic_no: 'MT/44/287/001003', name_mr: 'अशोक जगन्नाथ देशमुख', name_en: 'Ashok Jagannath Deshmukh', relative_mr: 'जगन्नाथ देशमुख (वडील)', age: 49, gender: 'male', house_no: '१३०', village: 'दिघंची', taluka: 'आटपाडी', district: 'सांगली', booth_no: '२', booth_name: 'जि. प. मुलांची शाळा, दिघंची' },
-  { id: 32, epic_no: 'MT/44/287/001004', name_mr: 'बळीराम विठोबा मेटकरी', name_en: 'Baliram Vithoba Metkari', relative_mr: 'विठोबा मेटकरी (वडील)', age: 43, gender: 'male', house_no: '२४', village: 'खरसुंडी', taluka: 'आटपाडी', district: 'सांगली', booth_no: '३', booth_name: 'सिद्धनाथ हायस्कूल, खरसुंडी' },
-
-  // सांगली - शिराळा
-  { id: 33, epic_no: 'MT/44/288/001001', name_mr: 'विक्रमसिंह मानसिंग नाईक', name_en: 'Vikramsinh Mansing Naik', relative_mr: 'मानसिंग नाईक (वडील)', age: 46, gender: 'male', house_no: '०५', village: 'शिराळा शहर', taluka: 'शिराळा', district: 'सांगली', booth_no: '१', booth_name: 'विश्वासराव नाईक हायस्कूल शिराळा' },
-  { id: 34, epic_no: 'MT/44/288/001002', name_mr: 'राजाराम बाजीराव पाटील', name_en: 'Rajaram Bajirao Patil', relative_mr: 'बाजीराव पाटील (वडील)', age: 60, gender: 'male', house_no: '८८', village: 'कोकरूड', taluka: 'शिराळा', district: 'सांगली', booth_no: '२', booth_name: 'जि. प. प्राथमिक शाळा कोकरूड' },
-  { id: 35, epic_no: 'MT/44/288/001003', name_mr: 'उदयसिंह सर्जेराव कदम', name_en: 'Udaysinh Sarjerao Kadam', relative_mr: 'सर्जेराव कदम (वडील)', age: 35, gender: 'male', house_no: '४१', village: 'मांगले', taluka: 'शिराळा', district: 'सांगली', booth_no: '३', booth_name: 'मांगले हायस्कूल' },
-
-  // सांगली - कडेगाव
-  { id: 36, epic_no: 'MT/44/289/001001', name_mr: 'विश्वजीत पतंगराव कदम', name_en: 'Vishwajeet Patangrao Kadam', relative_mr: 'पतंगराव कदम (वडील)', age: 42, gender: 'male', house_no: '०१', village: 'कडेगाव शहर', taluka: 'कडेगाव', district: 'सांगली', booth_no: '१', booth_name: 'भारती विद्यापीठ शाळा कडेगाव' },
-  { id: 37, epic_no: 'MT/44/289/001002', name_mr: 'संजय शंकर मोहिते', name_en: 'Sanjay Shankar Mohite', relative_mr: 'शंकर मोहिते (वडील)', age: 52, gender: 'male', house_no: '७६', village: 'वांगी', taluka: 'कडेगाव', district: 'सांगली', booth_no: '२', booth_name: 'जि. प. शाळा वांगी' },
-  { id: 38, epic_no: 'MT/44/289/001003', name_mr: 'प्रवीण आनंदराव देशमुख', name_en: 'Pravin Anandrao Deshmukh', relative_mr: 'आनंदराव देशमुख (वडील)', age: 38, gender: 'male', house_no: '३३', village: 'सोहळी', taluka: 'कडेगाव', district: 'सांगली', booth_no: '३', booth_name: 'प्राथमिक शाळा सोहळी' },
-
-  // सांगली - पलूस
-  { id: 39, epic_no: 'MT/44/290/001001', name_mr: 'शरद शंकर पाटील', name_en: 'Sharad Shankar Patil', relative_mr: 'शंकर पाटील (वडील)', age: 47, gender: 'male', house_no: '८९', village: 'पलूस शहर', taluka: 'पलूस', district: 'सांगली', booth_no: '१', booth_name: 'पलूस नगरपरिषद मुलांची शाळा' },
-  { id: 40, epic_no: 'MT/44/290/001002', name_mr: 'अरविंद वसंतराव चौगुले', name_en: 'Arvind Vasantrao Chougule', relative_mr: 'वसंतराव चौगुले (वडील)', age: 53, gender: 'male', house_no: '१४', village: 'भिलवडी', taluka: 'पलूस', district: 'सांगली', booth_no: '२', booth_name: 'चितळे हायस्कूल भिलवडी' },
-  { id: 41, epic_no: 'MT/44/290/001003', name_mr: 'गणेश तुकाराम साळुंखे', name_en: 'Ganesh Tukaram Salunkhe', relative_mr: 'तुकाराम साळुंखे (वडील)', age: 36, gender: 'male', house_no: '४५', village: 'अंकलखोप', taluka: 'पलूस', district: 'सांगली', booth_no: '३', booth_name: 'जि. प. शाळा अंकलखोप' },
-
-  // सांगली - कवठे महांकाळ
-  { id: 42, epic_no: 'MT/44/291/001001', name_mr: 'रोहित आर. आर. पाटील', name_en: 'Rohit R. R. Patil', relative_mr: 'आर. आर. पाटील (वडील)', age: 26, gender: 'male', house_no: '१५', village: 'कवठे महांकाळ शहर', taluka: 'कवठे महांकाळ', district: 'सांगली', booth_no: '१', booth_name: 'महाकाली हायस्कूल कवठे महांकाळ' },
-  { id: 43, epic_no: 'MT/44/291/001002', name_mr: 'अनिल बबन पाटील', name_en: 'Anil Baban Patil', relative_mr: 'बबन पाटील (वडील)', age: 49, gender: 'male', house_no: '९२', village: 'ढालगाव', taluka: 'कवठे महांकाळ', district: 'सांगली', booth_no: '२', booth_name: 'जि. प. शाळा ढालगाव' },
-  { id: 44, epic_no: 'MT/44/291/001003', name_mr: 'संतोष तानाजी कोळेकर', name_en: 'Santosh Tanaji Kolekar', relative_mr: 'तानाजी कोळेकर (वडील)', age: 39, gender: 'male', house_no: '६३', village: 'कुची', taluka: 'कवठे महांकाळ', district: 'सांगली', booth_no: '३', booth_name: 'प्राथमिक शाळा कुची' },
-
-  // कोल्हापूर जिल्हा
-  { id: 45, epic_no: 'MT/45/274/001001', name_mr: 'संजय सदाशिव गायकवाड', name_en: 'Sanjay Sadashiv Gaikwad', relative_mr: 'सदाशिव गायकवाड (वडील)', age: 48, gender: 'male', house_no: '१०२', village: 'कोल्हापूर शहर', taluka: 'करवीर', district: 'कोल्हापूर', booth_no: '१', booth_name: 'महानगरपालिका हायस्कूल, कोल्हापूर' },
-  { id: 46, epic_no: 'MT/45/275/001001', name_mr: 'प्रकाश बाबूराव आवळे', name_en: 'Prakash Baburao Awale', relative_mr: 'बाबूराव आवळे (वडील)', age: 45, gender: 'male', house_no: '२४', village: 'इचलकरंजी', taluka: 'हातकणंगले', district: 'कोल्हापूर', booth_no: '१', booth_name: 'डी. के. टी. ई. हायस्कूल, इचलकरंजी' },
-  { id: 47, epic_no: 'MT/45/276/001001', name_mr: 'सुरेश विष्णू कांबळे', name_en: 'Suresh Vishnu Kamble', relative_mr: 'विष्णू कांबळे (वडील)', age: 40, gender: 'male', house_no: '८८', village: 'जयसिंगपूर', taluka: 'शिरोळ', district: 'कोल्हापूर', booth_no: '१', booth_name: 'जयसिंगपूर हायस्कूल' },
-
-  // सातारा जिल्हा
-  { id: 48, epic_no: 'MT/46/259/001001', name_mr: 'पृथ्वीराज डी. चव्हाण', name_en: 'Prithviraj D. Chavan', relative_mr: 'दाजीसाहेब चव्हाण (वडील)', age: 58, gender: 'male', house_no: '१२', village: 'कराड शहर', taluka: 'कराड', district: 'सातारा', booth_no: '१', booth_name: 'तिलक हायस्कूल, कराड' },
-  { id: 49, epic_no: 'MT/46/260/001001', name_mr: 'शिवेंद्रराजे अभयसिंहराजे भोसले', name_en: 'Shivendraraje Bhosale', relative_mr: 'अभयसिंहराजे भोसले (वडील)', age: 52, gender: 'male', house_no: '०१', village: 'सातारा शहर', taluka: 'सातारा', district: 'सातारा', booth_no: '१', booth_name: 'सैनिक स्कूल, सातारा' },
-
-  // पुणे जिल्हा
-  { id: 50, epic_no: 'MT/47/210/001001', name_mr: 'अमोल शांताराम तावरे', name_en: 'Amol Shantaram Taware', relative_mr: 'शांताराम तावरे (वडील)', age: 38, gender: 'male', house_no: '५५', village: 'बारामती शहर', taluka: 'बारामती', district: 'पुणे', booth_no: '१', booth_name: 'विद्या प्रतिष्ठान, बारामती' },
-  { id: 51, epic_no: 'MT/47/214/001001', name_mr: 'समीर विठ्ठल जोशी', name_en: 'Sameer Vitthal Joshi', relative_mr: 'विठ्ठल जोशी (वडील)', age: 42, gender: 'male', house_no: '४०१', village: 'पुणे शहर', taluka: 'हवेली', district: 'पुणे', booth_no: '१', booth_name: 'ज्ञान प्रबोधिनी, पुणे' },
-
-  // सोलापूर जिल्हा
-  { id: 52, epic_no: 'MT/48/248/001001', name_mr: 'प्रशांत बसवराज कोळी', name_en: 'Prashant Basavraj Koli', relative_mr: 'बसवराज कोळी (वडील)', age: 36, gender: 'male', house_no: '१४', village: 'सोलापूर शहर', taluka: 'उत्तर सोलापूर', district: 'सोलापूर', booth_no: '१', booth_name: 'हरिभाई देवकरण हायस्कूल' },
-  { id: 53, epic_no: 'MT/48/252/001001', name_mr: 'ज्ञानेश्वर पांडुरंग बडवे', name_en: 'Dnyaneshwar Pandurang Badve', relative_mr: 'पांडुरंग बडवे (वडील)', age: 49, gender: 'male', house_no: '७२', village: 'पंढरपूर शहर', taluka: 'पंढरपूर', district: 'सोलापूर', booth_no: '१', booth_name: 'कर्मवीर भाऊराव पाटील शाळा, पंढरपूर' },
-];
-
-export const SURNAME_CASTE_MAP = {
-  'पाटील': 'मराठा',
-  'कदम': 'मराठा',
-  'जाधव': 'मराठा',
-  'भोसले': 'मराठा',
-  'चव्हाण': 'मराठा',
-  'सावंत': 'मराठा',
-  'थोरात': 'मराठा',
-  'मोरे': 'मराठा',
-  'यादव': 'मराठा',
-  'शिंदे': 'मराठा',
-  'बाबर': 'मराठा',
-  'मोहिते': 'मराठा',
-  'देशमुख': 'मराठा',
-  'नाईक': 'मराठा',
-  'साळुंखे': 'मराठा',
-  'तावरे': 'मराठा',
-  'माने': 'मराठा',
-  'पवार': 'मराठा',
-  'सूर्यवंशी': 'बौद्ध (SC)',
-  'गायकवाड': 'बौद्ध (SC)',
-  'कांबळे': 'बौद्ध (SC)',
-  'वाघमारे': 'बौद्ध (SC)',
-  'आवळे': 'मातंग (SC)',
-  'साठे': 'मातंग (SC)',
-  'कोळी': 'कोळी (SBC)',
-  'गुरव': 'गुरव (OBC)',
-  'माळी': 'माळी (OBC)',
-  'सुतार': 'सुतार (OBC)',
-  'कुंभार': 'कुंभार (OBC)',
-  'मेटकरी': 'धनगर (NT-C)',
-  'कोळेकर': 'धनगर (NT-C)',
-  'खोत': 'जैन',
-  'चौगुले': 'जैन',
-  'बिरादार': 'लिंगायत',
-  'जोशी': 'ब्राह्मण',
-  'बडवे': 'ब्राह्मण',
-  'कुलकर्णी': 'ब्राह्मण',
-  'देशपांडे': 'ब्राह्मण',
-  'गाडगीळ': 'ब्राह्मण',
-};
-
-export const getVoterCaste = (voter) => {
-  if (voter?.caste) return voter.caste;
-  if (voter?.cast) return voter.cast;
-  const fullName = voter?.name_mr || voter?.name_en || '';
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  const surname = parts.length > 0 ? parts[parts.length - 1] : '';
-  for (const [key, val] of Object.entries(SURNAME_CASTE_MAP)) {
-    if (surname.includes(key) || key.includes(surname)) {
-      return val;
-    }
-  }
-  return 'मराठा';
-};
+export const getVoterCaste = (voter) => voter?.caste || voter?.cast || '';
 
 export const getVoterNameParts = (fullName = '') => {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -628,56 +493,19 @@ export default function MatdanYadiManager({ lang = 'mr', title = null }) {
   const isMr = lang === 'mr';
   const fileInputRef = useRef(null);
 
-  // Stored voter records with v3 storage key for fresh comprehensive dataset
-  const [voters, setVoters] = useState(() => {
-    try {
-      const saved = localStorage.getItem('matdan_yadi_voters_db_v3');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length >= 30) {
-          return parsed.map((v, i) => {
-            const parts = getVoterNameParts(v.name_mr || '');
-            const partsEn = getVoterNameParts(v.name_en || '');
-            const caste = v.caste || v.cast || getVoterCaste(v);
-            return {
-              ...v,
-              first_name: v.first_name || parts.firstName,
-              surname: v.surname || parts.surname,
-              first_name_en: v.first_name_en || partsEn.firstName,
-              surname_en: v.surname_en || partsEn.surname,
-              caste: caste,
-              city: v.city || (v.village?.includes('शहर') ? v.village : (v.taluka ? `${v.taluka} शहर` : 'सांगली शहर')),
-              prabhag: v.prabhag || `प्रभाग क्र. ${(i % 10) + 1}`,
-            };
-          });
-        }
-      }
-    } catch {
-      // fallback
-    }
-    return INITIAL_VOTERS;
-  });
-
-  // Save to localStorage whenever voters change
-  useEffect(() => {
-    try {
-      localStorage.setItem('matdan_yadi_voters_db_v3', JSON.stringify(voters));
-    } catch {
-      // ignore
-    }
-  }, [voters]);
+  const [voters, setVoters] = useState([]);
 
   // View Mode: 'voters', 'villages', or 'booths'
   const [activeViewMode, setActiveViewMode] = useState('voters'); // 'voters' | 'villages' | 'booths'
 
   // Village Statistics State (from DB table `villages`)
   const [villageStats, setVillageStats] = useState([]);
-  const [villageSummary, setVillageSummary] = useState({ total_villages: 44929, total_population: 219573044, total_voters: 155903991 });
+  const [villageSummary, setVillageSummary] = useState({ total_villages: 0, total_population: 0, total_voters: 0 });
   const [villageLoading, setVillageLoading] = useState(false);
 
   // Booths Directory State (from DB tables `polling_stations` & `neta_booth_progress`)
   const [boothsList, setBoothsList] = useState([]);
-  const [boothsSummary, setBoothsSummary] = useState({ total: 42, total_voters: 45190, total_population: 67980 });
+  const [boothsSummary, setBoothsSummary] = useState({ total: 0, total_voters: 0, total_population: 0 });
   const [boothsLoading, setBoothsLoading] = useState(false);
 
   // -------------------------------------------------------------
@@ -722,6 +550,7 @@ export default function MatdanYadiManager({ lang = 'mr', title = null }) {
   const [uploadTargetVillage, setUploadTargetVillage] = useState('माधवनगर');
   const [uploadTargetBooth, setUploadTargetBooth] = useState('१');
   const [uploadFileName, setUploadFileName] = useState('');
+  const [uploadFileObj, setUploadFileObj] = useState(null);
   const [columnMapping, setColumnMapping] = useState({
     name: 'col_A',
     epic: 'col_B',
@@ -1424,7 +1253,7 @@ export default function MatdanYadiManager({ lang = 'mr', title = null }) {
 
       return true;
     });
-  }, [voters, selectedDistrict, selectedTaluka, selectedVillage, selectedCity, selectedPrabhag, selectedBooth, selectedCenter, genderFilter, ageGroupFilter, customAge, searchQuery, searchType, showAllDistrictVoters]);
+  }, [voters, selectedDistrict, selectedTaluka, selectedVillage, selectedCity, selectedPrabhag, selectedBooth, selectedCenter, genderFilter, ageGroupFilter, customAge, searchQuery, searchType, nameSearch, casteFilter, showAllDistrictVoters]);
 
   // Statistics
   const hasActiveSearchOrFilter = Boolean(
@@ -1456,75 +1285,95 @@ export default function MatdanYadiManager({ lang = 'mr', title = null }) {
   }, [filteredVoters, voters, selectedDistrict]);
 
   // -------------------------------------------------------------
-  // File Upload Handler (Simulated Parsing & Import)
+  // File Upload Handler (CSV / JSON Parsing & Import)
   // -------------------------------------------------------------
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadFileName(file.name);
+    setUploadFileObj(file);
   };
 
   const handleProcessUpload = async () => {
-    if (!uploadFileName) {
+    if (!uploadFileName || !uploadFileObj) {
       alert(isMr ? 'कृपया आधी फाइल निवडा.' : 'Please select a file first.');
+      return;
+    }
+
+    const lowerName = uploadFileName.toLowerCase();
+    if (!lowerName.endsWith('.csv') && !lowerName.endsWith('.json') && !lowerName.endsWith('.txt')) {
+      alert(isMr ? 'कृपया वैध CSV किंवा JSON मतदार यादी फाइल अपलोड करा.' : 'Please upload a valid CSV or JSON voter list file.');
       return;
     }
 
     setIsUploading(true);
     setUploadProgress(25);
 
-    // Generate imported voters for the chosen target location
-    const importedVoters = [
-      {
-        id: Date.now() + 1,
-        epic_no: `MT/44/${Math.floor(100 + Math.random() * 899)}/${Math.floor(100000 + Math.random() * 899999)}`,
-        name_mr: 'दीपक सदाशिव पाटील',
-        name_en: 'Deepak Sadashiv Patil',
-        relative_mr: 'सदाशिव पाटील',
-        age: 46,
-        gender: 'male',
-        house_no: '५१/अ',
-        village: uploadTargetVillage,
-        taluka: uploadTargetTaluka,
-        district: uploadTargetDistrict,
-        booth_no: uploadTargetBooth,
-        booth_name: `जिल्हा परिषद शाळा, ${uploadTargetVillage}`,
-      },
-      {
-        id: Date.now() + 2,
-        epic_no: `MT/44/${Math.floor(100 + Math.random() * 899)}/${Math.floor(100000 + Math.random() * 899999)}`,
-        name_mr: 'अनिता दीपक पाटील',
-        name_en: 'Anita Deepak Patil',
-        relative_mr: 'दीपक पाटील',
-        age: 42,
-        gender: 'female',
-        house_no: '५१/अ',
-        village: uploadTargetVillage,
-        taluka: uploadTargetTaluka,
-        district: uploadTargetDistrict,
-        booth_no: uploadTargetBooth,
-        booth_name: `जिल्हा परिषद शाळा, ${uploadTargetVillage}`,
-      },
-      {
-        id: Date.now() + 3,
-        epic_no: `MT/44/${Math.floor(100 + Math.random() * 899)}/${Math.floor(100000 + Math.random() * 899999)}`,
-        name_mr: 'शुभम दीपक पाटील',
-        name_en: 'Shubham Deepak Patil',
-        relative_mr: 'दीपक पाटील',
-        age: 21,
-        gender: 'male',
-        house_no: '५१/अ',
-        village: uploadTargetVillage,
-        taluka: uploadTargetTaluka,
-        district: uploadTargetDistrict,
-        booth_no: uploadTargetBooth,
-        booth_name: `जिल्हा परिषद शाळा, ${uploadTargetVillage}`,
-      },
-    ];
-
+    let importedVoters = [];
     try {
+      const rawText = await uploadFileObj.text();
+      if (lowerName.endsWith('.json')) {
+        const parsed = JSON.parse(rawText);
+        importedVoters = (Array.isArray(parsed) ? parsed : (parsed.voters || [])).map((v, idx) => ({
+          id: v.id || `${Date.now()}_${idx}`,
+          epic_no: v.epic_no || '',
+          name_mr: v.name_mr || v.name || '',
+          name_en: v.name_en || v.name || '',
+          relative_mr: v.relative_mr || v.relative_name || '',
+          age: Number(v.age) || 18,
+          gender: v.gender || 'other',
+          house_no: v.house_no || '',
+          village: v.village || uploadTargetVillage,
+          taluka: v.taluka || uploadTargetTaluka,
+          district: v.district || uploadTargetDistrict,
+          booth_no: v.booth_no || uploadTargetBooth,
+          booth_name: v.booth_name || `${uploadTargetVillage} - ${uploadTargetBooth}`,
+        })).filter((v) => v.name_mr || v.name_en || v.epic_no);
+      } else {
+        const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length < 2) {
+          throw new Error(isMr ? 'फाइलमध्ये मतदार नोंदी आढळल्या नाहीत.' : 'No voter rows found in the uploaded file.');
+        }
+        const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, '').toLowerCase());
+        const findCol = (candidates, fallbackIdx) => {
+          const idx = headers.findIndex((h) => candidates.some((c) => h.includes(c)));
+          return idx >= 0 ? idx : fallbackIdx;
+        };
+        const nameIdx = findCol(['name_mr', 'name', 'नाव'], 0);
+        const epicIdx = findCol(['epic', 'voter_id', 'ओळखपत्र'], 1);
+        const ageIdx = findCol(['age', 'वय'], 2);
+        const genderIdx = findCol(['gender', 'लिंग'], 3);
+        const houseIdx = findCol(['house', 'घर'], 4);
+
+        importedVoters = lines.slice(1).map((line, idx) => {
+          const cols = line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+          const nameVal = cols[nameIdx] || '';
+          const genderRaw = (cols[genderIdx] || '').toLowerCase();
+          const genderVal = genderRaw.startsWith('f') || genderRaw.includes('स्त्री') ? 'female'
+            : (genderRaw.startsWith('m') || genderRaw.includes('पु') ? 'male' : 'other');
+          return {
+            id: `${Date.now()}_${idx}`,
+            epic_no: cols[epicIdx] || '',
+            name_mr: nameVal,
+            name_en: nameVal,
+            relative_mr: '',
+            age: Number(cols[ageIdx]) || 18,
+            gender: genderVal,
+            house_no: cols[houseIdx] || '',
+            village: uploadTargetVillage,
+            taluka: uploadTargetTaluka,
+            district: uploadTargetDistrict,
+            booth_no: uploadTargetBooth,
+            booth_name: `${uploadTargetVillage} - ${uploadTargetBooth}`,
+          };
+        }).filter((v) => v.name_mr || v.epic_no);
+      }
+
+      if (importedVoters.length === 0) {
+        throw new Error(isMr ? 'फाइलमधून वैध मतदार नोंदी वाचता आल्या नाहीत.' : 'Could not extract any valid voter records from the file.');
+      }
+
       setUploadProgress(65);
-      // Persist directly into database (neta_citizens) via backend API
       await apiClient.post('/voters-list/upload', {
         voters: importedVoters,
         target_district: uploadTargetDistrict,
@@ -1534,36 +1383,29 @@ export default function MatdanYadiManager({ lang = 'mr', title = null }) {
       });
 
       setUploadProgress(100);
-
-      // Auto-set filters to the uploaded location so voters appear immediately
       setSelectedDistrict(uploadTargetDistrict);
       setSelectedTaluka(uploadTargetTaluka);
       setSelectedVillage(uploadTargetVillage);
       setIsSearched(true);
       setShowAllDistrictVoters(true);
 
-      // Refresh list from DB
       await fetchVotersFromDb({
         district: uploadTargetDistrict,
         taluka: uploadTargetTaluka,
         village: uploadTargetVillage,
       });
 
-      setVoters((prev) => [...importedVoters, ...prev]);
-      setIsUploading(false);
       setShowUploadModal(false);
       setUploadFileName('');
+      setUploadFileObj(null);
       setUploadProgress(0);
-      showToast(isMr ? `✓ "${uploadFileName}" फाईलमधून मतदार डेटाबेसमध्ये सुरक्षित सेव्ह झाले!` : '✓ Voters successfully saved to database!');
+      showToast(isMr ? `✓ "${uploadFileName}" फाईलमधून ${importedVoters.length} मतदार डेटाबेसमध्ये सेव्ह झाले!` : `✓ Saved ${importedVoters.length} voters from file to database!`);
     } catch (err) {
       console.error('Upload voters error:', err);
-      // Fallback
-      setVoters((prev) => [...importedVoters, ...prev]);
-      setIsUploading(false);
-      setShowUploadModal(false);
-      setUploadFileName('');
       setUploadProgress(0);
-      showToast(isMr ? `✓ मतदार यादीत जोडले गेले.` : '✓ Voters added.');
+      alert(err?.response?.data?.message || err?.message || (isMr ? 'मतदार यादी अपलोड करताना त्रुटी आली.' : 'Failed to upload voter list.'));
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -2635,7 +2477,7 @@ export default function MatdanYadiManager({ lang = 'mr', title = null }) {
                   borderRadius: '12px',
                 }}
               >
-                {villageSummary.total_villages ? villageSummary.total_villages.toLocaleString('en-IN') : '44,929'}
+                {(villageSummary.total_villages || 0).toLocaleString('en-IN')}
               </span>
             </button>
 
@@ -2672,7 +2514,7 @@ export default function MatdanYadiManager({ lang = 'mr', title = null }) {
                   borderRadius: '12px',
                 }}
               >
-                {boothsSummary.total || boothsList.length || '42'}
+                {boothsSummary.total || boothsList.length || 0}
               </span>
             </button>
           </div>
@@ -3153,7 +2995,7 @@ export default function MatdanYadiManager({ lang = 'mr', title = null }) {
                     </div>
                     <div style={{ fontSize: '12.5px', color: '#ede9fe', marginTop: '2px' }}>
                       {isMr
-                        ? `डेटाबेस टेबल: 'polling_stations' & 'neta_booth_progress' | एकूण बूथ: ${boothsSummary.total || boothsList.length} | एकूण मतदार: ${(boothsSummary.total_voters || 45190).toLocaleString('en-IN')}`
+                        ? `डेटाबेस टेबल: 'polling_stations' & 'neta_booth_progress' | एकूण बूथ: ${boothsSummary.total || boothsList.length} | एकूण मतदार: ${(boothsSummary.total_voters || 0).toLocaleString('en-IN')}`
                         : `Database Tables: 'polling_stations' & 'neta_booth_progress' | Total Booths: ${boothsSummary.total || boothsList.length}`}
                     </div>
                   </div>

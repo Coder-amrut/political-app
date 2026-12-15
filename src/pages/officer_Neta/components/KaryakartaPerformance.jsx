@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import apiClient from '../../../api/axios';
 import { netaApi } from '../api/netaApi';
 
 export default function KaryakartaPerformance({ lang = 'mr' }) {
@@ -24,103 +25,98 @@ export default function KaryakartaPerformance({ lang = 'mr' }) {
 
   // Karyakarta Attendance Dossier Modal State
   const [selectedWorkerForAttendance, setSelectedWorkerForAttendance] = useState(null);
-  const [attendanceMonth, setAttendanceMonth] = useState('2026-11');
+  const [attendanceMonth, setAttendanceMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [workerAttendanceHistory, setWorkerAttendanceHistory] = useState([]);
+  const [workerAttendanceLoading, setWorkerAttendanceLoading] = useState(false);
 
-  // Generate realistic daily attendance logs for the selected worker
-  const getWorkerAttendanceHistory = (worker, monthStr = '2026-11') => {
-    if (!worker) return { stats: {}, logs: [] };
-    const [year, month] = monthStr.split('-').map(Number);
-    const daysInMonth = new Date(year, month, 0).getDate();
-    // In November 2026 show full records or past months full records
-    const maxDay = monthStr === '2026-11' ? 30 : daysInMonth;
+  useEffect(() => {
+    if (!selectedWorkerForAttendance) {
+      setWorkerAttendanceHistory([]);
+      return;
+    }
+    const targetId = selectedWorkerForAttendance.user_id || selectedWorkerForAttendance.id;
+    if (!targetId) {
+      setWorkerAttendanceHistory([]);
+      return;
+    }
+    let cancelled = false;
+    setWorkerAttendanceLoading(true);
+    apiClient
+      .get(`/admin/attendance/users/${targetId}/history`)
+      .then((res) => {
+        if (cancelled) return;
+        const list = res.data?.data?.history;
+        setWorkerAttendanceHistory(Array.isArray(list) ? list : []);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.warn('Failed to fetch worker attendance history:', err);
+          setWorkerAttendanceHistory([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setWorkerAttendanceLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedWorkerForAttendance]);
 
-    const marathiDays = ['रवि', 'सोम', 'मंगळ', 'बुध', 'गुरू', 'शुक्र', 'शनि'];
-    const englishDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-    const logs = [];
+  // Compute attendance dossier strictly from database records for the selected month
+  const getWorkerAttendanceHistory = (worker, monthStr = attendanceMonth) => {
+    if (!worker) return { stats: { presentCount: 0, absentCount: 0, halfDayCount: 0, totalHours: '0.0', avgHours: '0.0', attendancePct: 0, totalDaysLogged: 0 }, logs: [] };
+    const filtered = workerAttendanceHistory.filter((r) =>
+      monthStr ? String(r.date || '').startsWith(monthStr) : true
+    );
     let presentCount = 0;
     let absentCount = 0;
     let halfDayCount = 0;
-    let totalHours = 0;
+    let totalMinutes = 0;
 
-    const seed = Number(worker.user_id || worker.id || 1);
-
-    for (let d = maxDay; d >= 1; d--) {
-      const dateObj = new Date(year, month - 1, d);
-      const dayOfWeek = dateObj.getDay();
-      const isSunday = dayOfWeek === 0;
-
-      const dateFormatted = `${String(d).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
-      const dayLabel = isMr ? marathiDays[dayOfWeek] : englishDays[dayOfWeek];
-
-      if (isSunday) {
-        logs.push({
-          date: dateFormatted,
-          day: dayLabel,
-          status: 'HOLIDAY',
-          punchIn: '-',
-          punchOut: '-',
-          punchInLocation: '-',
-          punchOutLocation: '-',
-          hours: '0.0',
-          surveys: 0,
-          notes: isMr ? 'साप्ताहिक सुट्टी (रविवार)' : 'Weekly Off (Sunday)',
-        });
+    const logs = filtered.map((r) => {
+      const rawStatus = String(r.status || '').toLowerCase();
+      let status = 'PRESENT';
+      if (rawStatus.includes('absent') || rawStatus.includes('leave') || rawStatus.includes('गैरहजर')) {
+        status = 'ABSENT';
+        absentCount += 1;
+      } else if (rawStatus.includes('half') || rawStatus.includes('अर्धा')) {
+        status = 'HALF_DAY';
+        halfDayCount += 1;
+      } else if (rawStatus.includes('holiday') || rawStatus.includes('सुट्टी')) {
+        status = 'HOLIDAY';
       } else {
-        const hash = (seed * 19 + d * 29) % 100;
-        let status = 'PRESENT';
-        let punchIn = '09:' + String(10 + (hash % 20)).padStart(2, '0') + ' AM';
-        let punchOut = '06:' + String(15 + (hash % 35)).padStart(2, '0') + ' PM';
-        let hours = (7.8 + ((hash % 15) / 10)).toFixed(1);
-        let surveys = Math.max(8, (hash % 30));
-        let notes = isMr ? 'क्षेत्रीय मतदार पडताळणी पूर्ण' : 'Field voter survey verified';
-
-        if (hash < 7 && d !== maxDay) {
-          status = 'ABSENT';
-          punchIn = '-';
-          punchOut = '-';
-          hours = '0.0';
-          surveys = 0;
-          notes = isMr ? 'रजेचा अर्ज मंजूर (वैयक्तिक कारण)' : 'Approved leave (Personal)';
-          absentCount++;
-        } else if (hash >= 7 && hash < 16 && d !== maxDay) {
-          status = 'HALF_DAY';
-          punchOut = '01:30 PM';
-          hours = '4.0';
-          surveys = Math.floor(surveys / 2);
-          notes = isMr ? 'अर्धा दिवस (प्रशिक्षण सत्र)' : 'Half-day (Training session)';
-          halfDayCount++;
-        } else {
-          presentCount++;
-          totalHours += parseFloat(hours);
-        }
-
-        const areaName = worker.assigned_area_mr || 'सांगली मध्य';
-        logs.push({
-          date: dateFormatted,
-          day: dayLabel,
-          status,
-          punchIn,
-          punchOut,
-          punchInLocation: `${areaName} (बूथ क्र. ${10 + (hash % 25)})`,
-          punchOutLocation: `${areaName} (वॉर्ड क्र. ${1 + (hash % 6)})`,
-          hours,
-          surveys,
-          notes,
-        });
+        presentCount += 1;
       }
-    }
+
+      const durMatch = String(r.duration || '').match(/(\d+)h\s*(\d+)m/i);
+      const mins = durMatch ? Number(durMatch[1]) * 60 + Number(durMatch[2]) : 0;
+      totalMinutes += mins;
+
+      return {
+        date: r.date || '-',
+        day: isMr ? (r.day_name_mr || r.day_name || '-') : (r.day_name || '-'),
+        status,
+        punchIn: r.punch_in_time || '-',
+        punchOut: r.punch_out_time || '-',
+        punchInLocation: r.address || r.location_name || '-',
+        punchOutLocation: r.punch_out_address || '-',
+        hours: mins > 0 ? (mins / 60).toFixed(1) : '0.0',
+        surveys: Number(r.surveys_count || 0),
+        notes: r.notes || '-',
+      };
+    });
 
     const workingDays = presentCount + halfDayCount + absentCount;
-    const attendancePct = workingDays > 0 ? Math.round(((presentCount + halfDayCount * 0.5) / workingDays) * 100) : 100;
+    const totalHoursNum = totalMinutes / 60;
+    const attendancePct = workingDays > 0 ? Math.round(((presentCount + halfDayCount * 0.5) / workingDays) * 100) : 0;
 
     return {
       stats: {
         presentCount,
         absentCount,
         halfDayCount,
-        totalHours: totalHours.toFixed(1),
-        avgHours: presentCount > 0 ? (totalHours / presentCount).toFixed(1) : '8.0',
+        totalHours: totalHoursNum.toFixed(1),
+        avgHours: presentCount > 0 ? (totalHoursNum / presentCount).toFixed(1) : '0.0',
         attendancePct,
         totalDaysLogged: logs.length,
       },

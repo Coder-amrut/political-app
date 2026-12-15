@@ -674,28 +674,28 @@ export default function PendingTasksManager({ lang = 'mr' }) {
                   <div>
                     <span style={{ color: '#64748b', display: 'block', fontSize: '11px', fontWeight: '600' }}>{isMr ? 'नागरिकाचे नाव:' : 'Citizen Name:'}</span>
                     <strong style={{ color: '#0f172a', fontSize: '13.5px' }}>
-                      {selectedTaskForDetail.citizen_name || (isMr ? 'श्री. संभाजी कदम' : 'Mr. Sambhaji Kadam')}
+                      {selectedTaskForDetail.citizen_name || '-'}
                     </strong>
                   </div>
 
                   <div>
                     <span style={{ color: '#64748b', display: 'block', fontSize: '11px', fontWeight: '600' }}>{isMr ? 'मोबाईल नंबर:' : 'Mobile Number:'}</span>
                     <strong style={{ color: '#0f172a', fontSize: '13.5px' }}>
-                      📞 {selectedTaskForDetail.citizen_phone || '98220 54321'}
+                      📞 {selectedTaskForDetail.citizen_phone || '-'}
                     </strong>
                   </div>
 
                   <div>
                     <span style={{ color: '#64748b', display: 'block', fontSize: '11px', fontWeight: '600' }}>{isMr ? 'गाव / परिसर:' : 'Village / Area:'}</span>
                     <strong style={{ color: '#0f172a' }}>
-                      📍 {selectedTaskForDetail.village_mr || (isMr ? 'मिरज ग्रामीण, वॉर्ड क्र. ४' : 'Miraj Rural, Ward 4')}
+                      📍 {selectedTaskForDetail.village_mr || '-'}
                     </strong>
                   </div>
 
                   <div>
                     <span style={{ color: '#64748b', display: 'block', fontSize: '11px', fontWeight: '600' }}>{isMr ? 'मतदार ओळखपत्र क्र.:' : 'Voter ID Number:'}</span>
                     <strong style={{ color: '#2563eb', fontFamily: 'monospace' }}>
-                      {selectedTaskForDetail.voter_id || 'XYZ-1094821'}
+                      {selectedTaskForDetail.voter_id || '-'}
                     </strong>
                   </div>
                 </div>
@@ -714,7 +714,7 @@ export default function PendingTasksManager({ lang = 'mr' }) {
                   <span>📝</span> {isMr ? 'तक्रारीचे सविस्तर स्वरूप व मागण्या' : 'Grievance Description & Demands'}
                 </div>
                 <div style={{ fontSize: '13.5px', color: '#1e293b', lineHeight: '1.6', background: '#f8fafc', padding: '12px 14px', borderRadius: '8px', borderLeft: '4px solid #2563eb' }}>
-                  {selectedTaskForDetail.notes_mr || (isMr ? 'या वॉर्डमधील मुख्य रस्त्यावरील पथदिवे मागील १५ दिवसांपासून बंद असून नागरिकांना रात्रीच्या वेळी त्रास होत आहे. तसेच पाण्याचा दाब कमी असल्याने दुरुस्तीची तातडीची मागणी आहे.' : selectedTaskForDetail.title_mr)}
+                  {selectedTaskForDetail.notes_mr || selectedTaskForDetail.title_mr || '-'}
                 </div>
               </div>
 
@@ -725,40 +725,42 @@ export default function PendingTasksManager({ lang = 'mr' }) {
                     {isMr ? '👷 जबाबदार कार्यकर्ता / अधिकारी:' : 'Assigned Official:'}
                   </div>
                   <div style={{ fontSize: '15px', fontWeight: '900', color: '#0f172a', marginTop: '4px' }}>
-                    {selectedTaskForDetail.assigned_to}
+                    {selectedTaskForDetail.assigned_to || '-'}
                   </div>
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                    <a
-                      href="https://wa.me/919822012345"
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{
-                        background: '#25d366',
-                        color: '#ffffff',
-                        padding: '5px 10px',
-                        borderRadius: '6px',
-                        textDecoration: 'none',
-                        fontSize: '11.5px',
-                        fontWeight: '700',
-                      }}
-                    >
-                      💬 WhatsApp
-                    </a>
-                    <a
-                      href="tel:9822012345"
-                      style={{
-                        background: '#2563eb',
-                        color: '#ffffff',
-                        padding: '5px 10px',
-                        borderRadius: '6px',
-                        textDecoration: 'none',
-                        fontSize: '11.5px',
-                        fontWeight: '700',
-                      }}
-                    >
-                      📞 {isMr ? 'कॉल' : 'Call'}
-                    </a>
-                  </div>
+                  {(selectedTaskForDetail.assigned_phone || selectedTaskForDetail.citizen_phone) && (
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                      <a
+                        href={`https://wa.me/91${String(selectedTaskForDetail.assigned_phone || selectedTaskForDetail.citizen_phone).replace(/\D/g, '').slice(-10)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          background: '#25d366',
+                          color: '#ffffff',
+                          padding: '5px 10px',
+                          borderRadius: '6px',
+                          textDecoration: 'none',
+                          fontSize: '11.5px',
+                          fontWeight: '700',
+                        }}
+                      >
+                        💬 WhatsApp
+                      </a>
+                      <a
+                        href={`tel:${String(selectedTaskForDetail.assigned_phone || selectedTaskForDetail.citizen_phone).replace(/\D/g, '')}`}
+                        style={{
+                          background: '#2563eb',
+                          color: '#ffffff',
+                          padding: '5px 10px',
+                          borderRadius: '6px',
+                          textDecoration: 'none',
+                          fontSize: '11.5px',
+                          fontWeight: '700',
+                        }}
+                      >
+                        📞 {isMr ? 'कॉल' : 'Call'}
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ background: '#f8fafc', padding: '14px 16px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>

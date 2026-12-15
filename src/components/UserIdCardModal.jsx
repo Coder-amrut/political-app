@@ -1,19 +1,25 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { X, Printer, Download, Edit3, Check, User, Phone, Calendar, MapPin, Hash, Shield } from 'lucide-react';
 
-export default function UserIdCardModal({ isOpen, onClose, user = {}, isMr = true }) {
-  if (!isOpen) return null;
+const escapeHtml = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
-  // Extract initial user data
-  const initialName = user?.full_name || user?.name || (isMr ? 'राहुल संभाजी पाटील' : 'Rahul Sambhaji Patil');
-  const initialId = user?.member_id || user?.user_id || user?.id_code || `MPS-2026-${String(user?.id || '4892').padStart(4, '0')}`;
-  const initialPhone = user?.phone || user?.mobile || '+91 98765 43210';
-  const initialDob = user?.dob || user?.birth_date || '15/08/1992';
-  const initialAddress = user?.address || (isMr ? 'घर नं. ४५, शिवाजी चौक, कवठे महांकाळ, सांगली - ४१६४०५' : 'House No. 45, Shivaji Chowk, Kavathe Mahankal, Sangli - 416405');
-  const initialPhoto = user?.photo_url || user?.photo || localStorage.getItem('karyakarta_profile_photo') || null;
+export default function UserIdCardModal({ isOpen, onClose, user = {}, isMr = true }) {
+  // Extract initial user data without fabricated PII defaults
+  const initialName = user?.full_name || user?.name || '';
+  const initialId = user?.member_id || user?.user_id || user?.id_code || (user?.id ? `MPS-${String(user.id).padStart(4, '0')}` : '');
+  const initialPhone = user?.phone || user?.mobile || '';
+  const initialDob = user?.dob || user?.birth_date || '';
+  const initialAddress = user?.address || '';
+  const initialPhoto = user?.photo_url || user?.photo || null;
   const initialRole = user?.role || user?.responsibility || (isMr ? 'कार्यकर्ता / पदाधिकारी' : 'Cadre / Incharge');
 
-  // Local state for editable details
+  // Local state for editable details (declared unconditionally before early return)
   const [name, setName] = useState(initialName);
   const [memberId, setMemberId] = useState(initialId);
   const [phone, setPhone] = useState(initialPhone);
@@ -24,6 +30,19 @@ export default function UserIdCardModal({ isOpen, onClose, user = {}, isMr = tru
   const [isEditing, setIsEditing] = useState(false);
 
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setName(user?.full_name || user?.name || '');
+    setMemberId(user?.member_id || user?.user_id || user?.id_code || (user?.id ? `MPS-${String(user.id).padStart(4, '0')}` : ''));
+    setPhone(user?.phone || user?.mobile || '');
+    setDob(user?.dob || user?.birth_date || '');
+    setAddress(user?.address || '');
+    setPhoto(user?.photo_url || user?.photo || null);
+    setRole(user?.role || user?.responsibility || (isMr ? 'कार्यकर्ता / पदाधिकारी' : 'Cadre / Incharge'));
+  }, [isOpen, user, isMr]);
+
+  if (!isOpen) return null;
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
@@ -53,7 +72,7 @@ export default function UserIdCardModal({ isOpen, onClose, user = {}, isMr = tru
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Identity Card - ${name}</title>
+          <title>Identity Card - ${escapeHtml(name)}</title>
           <meta charset="utf-8" />
           <style>
             @import url('https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap');

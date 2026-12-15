@@ -16,21 +16,17 @@ class KarkartaEvmController extends Controller
     protected function getWorkerId(Request $request): int
     {
         $user = $request->user() ?: auth('sanctum')->user();
-        if ($user) {
-            return (int) $user->id;
+        if (! $user) {
+            abort(response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401));
         }
 
-        if ($request->filled('user_id')) {
-            return (int) $request->input('user_id');
-        }
+        return (int) $user->id;
+    }
 
-        $firstWorker = DB::table('users')
-            ->join('user_roles', 'users.id', '=', 'user_roles.user_id')
-            ->join('roles', 'user_roles.role_id', '=', 'roles.id')
-            ->where('roles.name', 'WORKER')
-            ->value('users.id');
-
-        return $firstWorker ? (int) $firstWorker : 1;
+    protected function getOptionalWorkerId(Request $request): int
+    {
+        $user = $request->user() ?: auth('sanctum')->user();
+        return $user ? (int) $user->id : 0;
     }
 
     /**
@@ -38,7 +34,7 @@ class KarkartaEvmController extends Controller
      */
     public function getElectionData(Request $request)
     {
-        $workerId = $this->getWorkerId($request);
+        $workerId = $this->getOptionalWorkerId($request);
 
         // Fetch latest election record
         $election = DB::table('karkarta_evm_elections')
@@ -61,17 +57,14 @@ class KarkartaEvmController extends Controller
             ]);
             $election = DB::table('karkarta_evm_elections')->where('id', $electionId)->first();
         } else {
-            // Auto-stop election if timer has expired
+            // Auto-stop election if timer has expired (only if end_time is set and passed)
+            // DON'T auto-update status here - let admin explicitly start/end
+            // Only calculate remaining_seconds for timer display
             if ($election->status === 'ACTIVE' && !empty($election->end_time)) {
                 $endAt = \Carbon\Carbon::parse($election->end_time);
                 if (now()->greaterThanOrEqualTo($endAt)) {
-                    DB::table('karkarta_evm_elections')
-                        ->where('id', $election->id)
-                        ->update([
-                            'status'     => 'ENDED',
-                            'updated_at' => now(),
-                        ]);
-                    $election = DB::table('karkarta_evm_elections')->where('id', $election->id)->first();
+                    // Timer expired - update remaining_seconds to 0 but DON'T change status
+                    // Status should only be changed by admin explicitly via startElection/endElection
                 }
             }
         }
@@ -79,9 +72,16 @@ class KarkartaEvmController extends Controller
         if ($election) {
             $election->start_time_iso = !empty($election->start_time) ? \Carbon\Carbon::parse($election->start_time)->toIso8601String() : null;
             $election->end_time_iso = !empty($election->end_time) ? \Carbon\Carbon::parse($election->end_time)->toIso8601String() : null;
-            $election->remaining_seconds = ($election->status === 'ACTIVE' && !empty($election->end_time))
-                ? max(0, (int) now()->diffInSeconds(\Carbon\Carbon::parse($election->end_time), false))
-                : 0;
+            
+            // Calculate remaining_seconds for timer display
+            // If status is ACTIVE and end_time exists, calculate remaining time
+            // If timer expired, remaining_seconds = 0 (timer shows 0 but status stays ACTIVE until admin ends it)
+            if ($election->status === 'ACTIVE' && !empty($election->end_time)) {
+                $endAt = \Carbon\Carbon::parse($election->end_time);
+                $election->remaining_seconds = max(0, (int) now()->diffInSeconds($endAt, false));
+            } else {
+                $election->remaining_seconds = 0;
+            }
         }
 
         $candidates = DB::table('karkarta_evm_candidates')
@@ -422,7 +422,7 @@ class KarkartaEvmController extends Controller
         $data = [
             'enable_sound'         => $request->has('enable_sound') ? (bool) $request->enable_sound : true,
             'enable_vibration'     => $request->has('enable_vibration') ? (bool) $request->enable_vibration : true,
-            'allow_multiple_votes' => $request->has('allow_multiple_votes') ? (bool) $request->allow_multiple_votes : true,
+            'allow_multiple_votes' => $request->has('allow_multiple_votes') ? (bool) $request->allow_multiple_votes : false,
             'contact_whatsapp'     => $request->contact_whatsapp,
             'contact_call'         => $request->contact_call,
             'updated_at'           => now(),

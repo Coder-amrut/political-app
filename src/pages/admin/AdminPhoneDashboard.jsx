@@ -1155,7 +1155,7 @@ export default function AdminPhoneDashboard() {
   const [overview, setOverview] = useState(null);
   const [projects, setProjects] = useState([]);
   const [approvals, setApprovals] = useState([]);
-  const [issues, setIssues] = useState(DEFAULT_GRIEVANCE_ISSUES);
+  const [issues, setIssues] = useState([]);
   const [booths, setBooths] = useState([]);
   const [attendances, setAttendances] = useState([]);
   const [backups, setBackups] = useState([]);
@@ -1203,19 +1203,9 @@ export default function AdminPhoneDashboard() {
       }
       if (complaintsRes.status === 'fulfilled' && complaintsRes.value?.data?.success) {
         const dbComplaints = complaintsRes.value.data.data;
-        if (Array.isArray(dbComplaints) && dbComplaints.length > 0) {
-          const combined = [...dbComplaints];
-          DEFAULT_GRIEVANCE_ISSUES.forEach((def) => {
-            if (!combined.some((c) => c.complaint_code === def.complaint_code || c.id === def.id)) {
-              combined.push(def);
-            }
-          });
-          setIssues(combined);
-        } else {
-          setIssues(DEFAULT_GRIEVANCE_ISSUES);
-        }
+        setIssues(Array.isArray(dbComplaints) ? dbComplaints : []);
       } else {
-        setIssues(DEFAULT_GRIEVANCE_ISSUES);
+        setIssues([]);
       }
       if (boothsRes.status === 'fulfilled' && boothsRes.value?.data?.success) {
         setBooths(boothsRes.value.data.data || []);
@@ -1666,7 +1656,7 @@ export default function AdminPhoneDashboard() {
     };
 
     try {
-      await apiClient.post('/worker/complaints', {
+      const res = await apiClient.post('/worker/complaints', {
         name: newComplaintForm.name,
         phone: newComplaintForm.phone,
         category: newComplaintForm.category,
@@ -1674,22 +1664,24 @@ export default function AdminPhoneDashboard() {
         location: newComplaintForm.location,
         urgency: newComplaintForm.urgency,
       });
+      const savedIssue = res?.data?.data || newIssueObj;
+      setIssues((prev) => [savedIssue, ...prev]);
+      setShowNewComplaintModal(false);
+      setNewComplaintForm({
+        name: '',
+        phone: '',
+        category: 'पाणीपुरवठा विभाग',
+        location: '',
+        urgency: 'सामान्य (Normal)',
+        desc: '',
+      });
+      showToast(isMr ? 'नवीन तक्रार यशस्वीरीत्या नोंदवली गेली!' : 'Grievance registered successfully!');
     } catch (err) {
-      console.warn('API complaint post fallback to local state:', err);
+      console.error('API complaint post failed:', err);
+      showToast(err?.response?.data?.message || (isMr ? 'तक्रार नोंदवताना त्रुटी आली.' : 'Failed to register grievance.'));
+    } finally {
+      setSubmittingNewComplaint(false);
     }
-
-    setIssues((prev) => [newIssueObj, ...prev]);
-    setShowNewComplaintModal(false);
-    setNewComplaintForm({
-      name: '',
-      phone: '',
-      category: 'पाणीपुरवठा विभाग',
-      location: '',
-      urgency: 'सामान्य (Normal)',
-      desc: '',
-    });
-    setSubmittingNewComplaint(false);
-    showToast(isMr ? 'नवीन तक्रार यशस्वीरीत्या नोंदवली गेली!' : 'Grievance registered successfully!');
   };
 
   // Handle Backup Trigger
@@ -2476,40 +2468,17 @@ export default function AdminPhoneDashboard() {
     return { totalVillages, totalPop, totalVoters, avgRatio };
   }, [filteredVillages]);
 
-  // Worker Attendance Full History Generator (Real DB matches + 14-day history)
+  // Worker Attendance History (Strictly DB-matched records)
   const getWorkerAttendanceHistory = useCallback((worker) => {
     if (!worker) return [];
     const name = worker.user_name || worker.name || '';
     const phone = worker.user_phone || worker.phone || '';
-    const realMatches = attendances.filter(
-      (a) => (name && a.user_name === name) || (phone && a.user_phone === phone)
+    return attendances.filter(
+      (a) =>
+        (worker.user_id && a.user_id && Number(a.user_id) === Number(worker.user_id)) ||
+        (name && a.user_name === name) ||
+        (phone && a.user_phone === phone)
     );
-    if (realMatches.length >= 6) {
-      return realMatches;
-    }
-    // Realistic 14-day log dossier
-    const dates = [
-      '2026-11-02', '2026-11-01', '2026-10-31', '2026-10-30', '2026-10-29',
-      '2026-10-28', '2026-10-27', '2026-10-26', '2026-10-25', '2026-10-24',
-      '2026-10-23', '2026-10-22', '2026-10-21', '2026-10-20'
-    ];
-    return dates.map((d, idx) => {
-      const match = realMatches.find((m) => m.date === d);
-      if (match) return match;
-      const isSunday = idx === 1 || idx === 8;
-      return {
-        id: `att-hist-${idx}`,
-        date: d,
-        user_name: name || 'अधिकारी',
-        user_role: worker.user_role || 'FIELD_WORKER',
-        user_phone: phone || '9822456789',
-        status: isSunday ? 'साप्ताहिक सुट्टी' : (idx === 4 ? 'अर्धा दिवस' : 'हजर (पूर्ण दिवस)'),
-        punch_in_time: isSunday ? '-' : `09:${15 + (idx * 3) % 30} AM`,
-        punch_out_time: isSunday ? '-' : `06:${20 + (idx * 4) % 30} PM`,
-        address: worker.address || `प्रभाग क्र. ${3 + (idx % 8)}, सांगली मतदारसंघ`,
-        working_hours: isSunday ? '0 तास' : (idx === 4 ? '4 तास 15 मि.' : `${8 + (idx % 2)} तास ${20 + idx * 2} मि.`)
-      };
-    });
   }, [attendances]);
 
   // Filtered Projects
@@ -2693,41 +2662,6 @@ export default function AdminPhoneDashboard() {
         </div>
 
         <div className="admin-phone-header-right">
-          {/* Quick Switch to User Page Button */}
-          <button
-            type="button"
-            onClick={() => {
-              localStorage.setItem('officer_portal_user', JSON.stringify({
-                id: 99,
-                full_name: 'Amrutkiran (फील्ड अधिकारी)',
-                name: 'Amrutkiran',
-                email: 'user@gmail.com',
-                phone: '9284966665',
-                status: 'ACTIVE',
-                roles: ['WORKER'],
-                role: 'WORKER'
-              }));
-              window.location.href = '/';
-            }}
-            style={{
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '999px',
-              padding: '4px 9px',
-              fontSize: '11px',
-              fontWeight: '850',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              boxShadow: '0 2px 8px rgba(16, 185, 129, 0.4)'
-            }}
-            title={isMr ? 'वापरकर्ता पोर्टल पहा (User App)' : 'View User Portal'}
-          >
-            <span>👤</span>
-            <span>{isMr ? 'युजर पेज' : 'User App'}</span>
-          </button>
 
           {/* Quick AI Floating Widget Add/Remove Button */}
           <button

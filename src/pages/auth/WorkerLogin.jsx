@@ -490,51 +490,41 @@ export default function WorkerLogin({ onLoginSuccess, initialMode = 'login' }) {
     setSuccessMsg('');
     setLoading(true);
 
-    const lowerLogin = cleanLogin.toLowerCase();
-    const isDemoAccount = (
-      (lowerLogin === 'appadmin@gmail.com' && cleanPassword === '123456') ||
-      (lowerLogin === 'admin@gmail.com' && cleanPassword === '123456') ||
-      (lowerLogin === 'webadmin@gmail.com' && cleanPassword === '123456') ||
-      (lowerLogin === 'user@gmail.com' && cleanPassword === '123456') ||
-      (lowerLogin === 'worker@gmail.com' && cleanPassword === '123456') ||
-      (lowerLogin === 'karyakarta@gmail.com' && cleanPassword === '123456')
-    );
-
     try {
       await login({ login: cleanLogin, password: cleanPassword });
       if (onLoginSuccess) onLoginSuccess();
     } catch (err) {
-      if (isDemoAccount) {
-        // Fallback demo login for presentation
-        const isWorkerRole = lowerLogin.includes('user') || lowerLogin.includes('worker') || lowerLogin.includes('karyakarta');
-        const demoUser = {
-          id: isWorkerRole ? 99 : 1,
-          full_name: isWorkerRole ? 'Amrutkiran (फील्ड अधिकारी)' : (lowerLogin.startsWith('app') ? 'App Administrator' : (lowerLogin.startsWith('web') ? 'Web Administrator' : 'Super Administrator')),
-          name: isWorkerRole ? 'Amrutkiran' : 'Admin',
-          email: cleanLogin,
-          phone: isWorkerRole ? '9284966665' : '9876543210',
-          status: 'ACTIVE',
-          roles: isWorkerRole ? ['WORKER', 'OFFICER'] : ['ADMIN', 'OFFICER'],
-          role: isWorkerRole ? 'WORKER' : 'ADMIN',
-        };
-        setSession('demo-token-123456-officer', demoUser);
-        setSuccessMsg(isMr ? 'डेमो लॉगिन यशस्वी!' : 'Demo login successful!');
-        if (onLoginSuccess) setTimeout(() => onLoginSuccess(), 400);
-      } else {
-        setError(
-          err?.message ||
-          (isMr ? 'लॉगिन अयशस्वी. कृपया योग्य क्रेडेन्शियल्स प्रविष्ट करा.' : 'Login failed. Please enter valid credentials.')
-        );
-      }
+      setError(
+        err?.message ||
+        (isMr ? 'लॉगिन अयशस्वी. कृपया योग्य क्रेडेन्शियल्स प्रविष्ट करा.' : 'Login failed. Please enter valid credentials.')
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const fillDemoCredentials = (email, pass) => {
-    setIdentifier(email);
-    setPassword(pass);
-    handleLoginSubmit(null, email, pass);
+  // ===================== DUMMY / DEMO LOGIN (NO VERIFICATION) =====================
+  const handleDemoLogin = (roleType) => {
+    setError('');
+    setSuccessMsg('');
+    const isAdminDemo = roleType === 'ADMIN';
+    const demoToken = isAdminDemo ? 'demo_token_admin' : 'demo_token_user';
+    const demoUser = {
+      id: isAdminDemo ? 9002 : 9001,
+      uuid: isAdminDemo ? 'demo-admin-001' : 'demo-user-001',
+      full_name: isAdminDemo
+        ? (isMr ? 'डेमो ॲडमिन' : 'Demo Admin')
+        : (isMr ? 'डेमो युजर' : 'Demo User'),
+      phone: isAdminDemo ? '9822000000' : '9822000001',
+      email: isAdminDemo ? 'admin.demo@makanisms.local' : 'user.demo@makanisms.local',
+      status: 'ACTIVE',
+      role: isAdminDemo ? 'ADMIN' : 'WORKER',
+      roles: [isAdminDemo ? 'ADMIN' : 'WORKER'],
+      is_demo: true,
+    };
+
+    setSession(demoToken, demoUser);
+    if (onLoginSuccess) onLoginSuccess();
   };
 
   return (
@@ -804,73 +794,6 @@ export default function WorkerLogin({ onLoginSuccess, initialMode = 'login' }) {
                       {isMr ? 'पासवर्ड विसरलात?' : 'Forgot password?'}
                     </a>
                   </div>
-                  {/* Demo Quick Access Badges for Presentation */}
-                  <div style={{
-                    marginTop: '8px',
-                    padding: '10px 12px',
-                    background: '#f8fafc',
-                    borderRadius: '10px',
-                    border: '1px dashed #cbd5e1'
-                  }}>
-                    <div style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', marginBottom: '6px', letterSpacing: '0.5px' }}>
-                      ⚡ Demo Quick Access (डेमो अ‍ॅक्सेस)
-                    </div>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        onClick={() => fillDemoCredentials('user@gmail.com', '123456')}
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          padding: '5px 10px',
-                          borderRadius: '6px',
-                          background: '#ecfdf5',
-                          color: '#059669',
-                          border: '1px solid #6ee7b7',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          boxShadow: '0 1px 3px rgba(5,150,105,0.1)'
-                        }}
-                        title={isMr ? 'वापरकर्ता / अधिकारी लॉगिन' : 'User / Field Officer Login'}
-                      >
-                        <span>👤</span> User / Officer (123456)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => fillDemoCredentials('appadmin@gmail.com', '123456')}
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: '700',
-                          padding: '5px 8px',
-                          borderRadius: '6px',
-                          background: '#eff6ff',
-                          color: '#1d4ed8',
-                          border: '1px solid #bfdbfe',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        App Admin (123456)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => fillDemoCredentials('admin@gmail.com', '123456')}
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: '700',
-                          padding: '5px 8px',
-                          borderRadius: '6px',
-                          background: '#fef3c7',
-                          color: '#b45309',
-                          border: '1px solid #fde68a',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        Admin (123456)
-                      </button>
-                    </div>
-                  </div>
                 </div>
 
                 <div className="officer-login-actions">
@@ -886,6 +809,75 @@ export default function WorkerLogin({ onLoginSuccess, initialMode = 'login' }) {
                     </span>
                     <ArrowRight size={18} />
                   </button>
+                </div>
+
+                {/* Quick Demo Login (Without Verification) */}
+                <div
+                  style={{
+                    marginTop: '14px',
+                    padding: '12px',
+                    borderRadius: '12px',
+                    background: '#f8fafc',
+                    border: '1px dashed #cbd5e1',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      color: '#475569',
+                      textAlign: 'center',
+                      marginBottom: '8px',
+                    }}
+                  >
+                    {isMr ? 'त्वरित डेमो लॉगिन (पडताळणीशिवाय)' : 'Quick Demo Login (No Verification)'}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleDemoLogin('USER')}
+                      disabled={loading}
+                      style={{
+                        padding: '9px 10px',
+                        borderRadius: '9px',
+                        border: '1px solid #bfdbfe',
+                        background: '#eff6ff',
+                        color: '#1d4ed8',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                      }}
+                    >
+                      <User size={14} />
+                      <span>{isMr ? 'युजर (डेमो)' : 'User Demo'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDemoLogin('ADMIN')}
+                      disabled={loading}
+                      style={{
+                        padding: '9px 10px',
+                        borderRadius: '9px',
+                        border: '1px solid #fed7aa',
+                        background: '#fff7ed',
+                        color: '#c2410c',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                      }}
+                    >
+                      <ShieldCheck size={14} />
+                      <span>{isMr ? 'ॲडमिन (डेमो)' : 'Admin Demo'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Bottom Switch Link to Register */}

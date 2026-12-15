@@ -17,7 +17,6 @@ import {
   Eye,
   Calendar as CalendarIcon
 } from 'lucide-react';
-import Webcam from 'react-webcam';
 
 export default function AttendanceTab({
   isMr,
@@ -28,15 +27,9 @@ export default function AttendanceTab({
   currentCoords,
   locationDetecting,
   detectCurrentLocation,
-  startPunchIn,
-  startPunchOut,
-  isScanningFace,
-  setIsScanningFace,
-  punchMode,
-  webcamRef,
-  webcamError,
-  setWebcamError,
-  confirmPunch,
+  handlePunchIn,
+  handlePunchOut,
+  isPunching,
   LiveClock,
 }) {
   const todayRecord = attendanceHistory && attendanceHistory.length > 0 ? attendanceHistory[0] : null;
@@ -353,14 +346,20 @@ export default function AttendanceTab({
                 <button
                   type="button"
                   className="punch-btn-in"
-                  onClick={startPunchIn}
+                  onClick={handlePunchIn}
+                  disabled={isPunching}
                 >
                   <LogIn size={18} />
-                  <span>{isMr ? '🟢 Punch In करा (सकाळची हजेरी)' : 'Punch In (Start Shift)'}</span>
+                  <span>{isPunching ? (isMr ? '⏳ प्रक्रिया चालू आहे...' : 'Processing...') : (isMr ? '🟢 Punch In करा (सकाळची हजेरी)' : 'Punch In (Start Shift)')}</span>
                 </button>
                 <div style={{ fontSize: '11px', color: '#64748b', textAlign: 'center', marginTop: '6px' }}>
-                  {isMr ? '📷 कॅमेरा सेल्फी + GPS स्थान तपासणी' : 'Live Camera Selfie + Geotag'}
+                  {isMr ? 'GPS स्थान तपासून Punch In नोंदवा' : 'GPS Location verified Punch In'}
                 </div>
+                {locationDetecting && (
+                  <div style={{ fontSize: '10px', color: '#2563eb', textAlign: 'center', marginTop: '4px' }}>
+                    🔄 {isMr ? 'GPS स्थान मिळवत आहे...' : 'Getting GPS location...'}
+                  </div>
+                )}
               </div>
             </>
           ) : attendanceState !== 'Completed' ? (
@@ -413,7 +412,7 @@ export default function AttendanceTab({
 
                   <button
                     type="button"
-                    onClick={startPunchIn}
+                    onClick={handlePunchIn}
                     style={{ background: 'transparent', border: 'none', color: '#059669', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer', textDecoration: 'underline' }}
                     title="पुन्हा Punch In अपडेट करा"
                   >
@@ -432,14 +431,20 @@ export default function AttendanceTab({
                 <button
                   type="button"
                   className="punch-btn-out"
-                  onClick={startPunchOut}
+                  onClick={handlePunchOut}
+                  disabled={isPunching}
                 >
                   <LogOut size={18} />
-                  <span>{isMr ? '🟠 Punch Out करा (संध्याकाळचे निर्गमन)' : 'Punch Out (End Shift)'}</span>
+                  <span>{isPunching ? (isMr ? '⏳ प्रक्रिया चालू आहे...' : 'Processing...') : (isMr ? '🟠 Punch Out करा (संध्याकाळचे निर्गमन)' : 'Punch Out (End Shift)')}</span>
                 </button>
                 <div style={{ fontSize: '11px', color: '#64748b', textAlign: 'center', marginTop: '6px' }}>
-                  {isMr ? '⏱️ सेल्फी फोटो व निर्गमन वेळेसह कर्तव्य समाप्त' : 'Duty completion time & exit photo'}
+                  {isMr ? 'GPS स्थान तपासून Punch Out नोंदवा' : 'GPS Location verified Punch Out'}
                 </div>
+                {locationDetecting && (
+                  <div style={{ fontSize: '10px', color: '#2563eb', textAlign: 'center', marginTop: '4px' }}>
+                    🔄 {isMr ? 'GPS स्थान मिळवत आहे...' : 'Getting GPS location...'}
+                  </div>
+                )}
               </div>
             </>
           ) : (
@@ -499,7 +504,7 @@ export default function AttendanceTab({
                 <button
                   type="button"
                   className="karyakarta-btn karyakarta-btn-secondary"
-                  onClick={startPunchOut}
+                  onClick={onRePunchOut}
                   style={{ width: '100%', padding: '10px', fontSize: '12px' }}
                 >
                   <RefreshCw size={14} />
@@ -585,118 +590,7 @@ export default function AttendanceTab({
         </div>
       </div>
 
-      {/* ATTENDANCE CAMERA & GEOLOCATION MODAL */}
-      {isScanningFace && (
-        <div className="attendance-modal-overlay">
-          <div className="attendance-modal-content">
-            {/* Modal Header */}
-            <div
-              style={{
-                padding: '16px 20px',
-                borderBottom: '1px solid #e2e8f0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                background: punchMode === 'IN' ? 'linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%)' : 'linear-gradient(135deg, #fff7ed 0%, #ffffff 100%)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div
-                  style={{
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '10px',
-                    background: punchMode === 'IN' ? '#10b981' : '#f97316',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {punchMode === 'IN' ? <LogIn size={18} /> : <LogOut size={18} />}
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#0f172a' }}>
-                    {punchMode === 'IN'
-                      ? (isMr ? 'पंच इन पडताळणी (Punch In Verification)' : 'Punch In Verification')
-                      : (isMr ? 'पंच आउट पडताळणी (Punch Out Verification)' : 'Punch Out Verification')}
-                  </h3>
-                  <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-                    {isMr ? 'सेल्फी चेहरा स्कॅन व GPS स्थान खात्री' : 'Live Face Scan & GPS Verification'}
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsScanningFace(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: '4px' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Modal Body / Camera Viewport */}
-            <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px' }}>
-              <div
-                style={{
-                  position: 'relative',
-                  width: '240px',
-                  height: '240px',
-                  borderRadius: '50%',
-                  overflow: 'hidden',
-                  border: `6px solid ${punchMode === 'IN' ? '#10b981' : '#f97316'}`,
-                  boxShadow: `0 8px 24px ${punchMode === 'IN' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(249, 115, 22, 0.25)'}`,
-                  background: '#0f172a',
-                }}
-              >
-                <Webcam
-                  ref={webcamRef}
-                  audio={false}
-                  screenshotFormat="image/jpeg"
-                  width="100%"
-                  height="100%"
-                  onUserMediaError={() => setWebcamError(true)}
-                  style={{ objectFit: 'cover' }}
-                />
-
-                {webcamError && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'rgba(15, 23, 42, 0.9)',
-                      color: '#ffffff',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      textAlign: 'center',
-                      padding: '16px',
-                      fontSize: '12px',
-                      gap: '8px',
-                    }}
-                  >
-                    <AlertTriangle size={24} color="#f87171" />
-                    <span>कॅमेरा परवानगी आवश्यक आहे किंवा उपलब्ध नाही. ब्राउझरमध्ये कॅमेरा अनुमती द्या.</span>
-                  </div>
-                )}
-
-                {/* Scanning Line Overlay */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: '100%',
-                    background: `linear-gradient(to bottom, transparent 0%, ${punchMode === 'IN' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(249, 115, 22, 0.35)'} 50%, transparent 100%)`,
-                    animation: 'scanLine 1.8s infinite linear',
-                    zIndex: 10,
-                    pointerEvents: 'none',
-                  }}
-                />
-              </div>
+      {/* ATTENDANCE CALENDAR CARD (उपस्थिती दिनदर्शिका) - MATCHING MOCKUP DESIGN */}
 
               {/* Geolocation & IST timestamp info box */}
               <div
@@ -731,65 +625,25 @@ export default function AttendanceTab({
                 )}
               </div>
 
-              {/* Modal Action Buttons */}
-              <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
-                <button
-                  type="button"
-                  className="karyakarta-btn karyakarta-btn-secondary"
-                  onClick={() => setIsScanningFace(false)}
-                  style={{ flex: 1, padding: '12px' }}
-                >
-                  {t('cancel')}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={confirmPunch}
-                  style={{
-                    flex: 2,
-                    padding: '12px 20px',
-                    fontSize: '14.5px',
-                    fontWeight: '800',
-                    backgroundColor: punchMode === 'IN' ? '#10b981' : '#f97316',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '10px',
-                    cursor: 'pointer',
-                    boxShadow: `0 4px 14px ${punchMode === 'IN' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(249, 115, 22, 0.35)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                  }}
-                >
-                  {punchMode === 'IN' ? <LogIn size={18} /> : <LogOut size={18} />}
-                  <span>
-                    {punchMode === 'IN'
-                      ? (isMr ? '✓ Punch In निश्चित करा' : 'Confirm Punch In')
-                      : (isMr ? '✓ Punch Out निश्चित करा' : 'Confirm Punch Out')}
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+)}
 
       {/* ATTENDANCE CALENDAR CARD (उपस्थिती दिनदर्शिका) - MATCHING MOCKUP DESIGN */}
       <AttendanceCalendarDesk
         isMr={isMr}
         attendanceHistory={attendanceHistory}
         todayRecord={todayRecord}
+        onRePunchOut={handlePunchOut}
       />
     </div>
   );
 }
 
 // ATTENDANCE CALENDAR DESK COMPONENT
-function AttendanceCalendarDesk({ isMr, attendanceHistory = [], todayRecord }) {
-  const [calMonth, setCalMonth] = useState(9); // 0-indexed: 9 = October
-  const [calYear, setCalYear] = useState(2026);
-  const [selectedDay, setSelectedDay] = useState(17);
+function AttendanceCalendarDesk({ isMr, attendanceHistory = [], todayRecord, onRePunchOut }) {
+  const now = new Date();
+  const [calMonth, setCalMonth] = useState(now.getMonth());
+  const [calYear, setCalYear] = useState(now.getFullYear());
+  const [selectedDay, setSelectedDay] = useState(now.getDate());
   const [showFullTable, setShowFullTable] = useState(false);
 
   const monthNamesEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -813,21 +667,52 @@ function AttendanceCalendarDesk({ isMr, attendanceHistory = [], todayRecord }) {
     }
   };
 
-  // Day statuses for October 2026 (matching mockup)
+  // Derive day status strictly from real attendanceHistory records
   const getDayStatus = (day) => {
-    if (calMonth === 9 && calYear === 2026) {
-      if (day === 17) return { type: 'today', label: isMr ? 'आज' : 'Today', inTime: todayRecord?.punch_in_time || '09:15 AM', outTime: todayRecord?.punch_out_time || '06:30 PM', note: isMr ? 'सक्रिय उपस्थिती' : 'Active Duty' };
-      if (day === 2) return { type: 'holiday', icon: '★', label: isMr ? 'गांधी जयंती' : 'Gandhi Jayanti', note: isMr ? 'सार्वजनिक सुट्टी' : 'Public Holiday' };
-      if (day === 4 || day === 11 || day === 18 || day === 25) return { type: 'sunday', label: isMr ? 'रविवार सुट्टी' : 'Sunday Off', note: isMr ? 'साप्ताहिक सुट्टी' : 'Weekly Off' };
-      if (day === 6) return { type: 'leave', label: isMr ? 'रजा' : 'Leave', note: isMr ? 'अधिकृत रजा' : 'Approved Leave' };
-      if (day === 10) return { type: 'incomplete', label: isMr ? 'अपूर्ण' : 'Half Day', inTime: '09:30 AM', outTime: '01:30 PM', note: isMr ? 'अर्धा दिवस' : 'Half Day Shift' };
-      if (day >= 1 && day < 17) return { type: 'present', label: isMr ? 'हजर' : 'Present', inTime: '09:10 AM', outTime: '06:45 PM', note: isMr ? 'पूर्ण उपस्थिती' : 'Full Day Duty' };
-      return { type: 'future', label: isMr ? 'नियोजित' : 'Upcoming' };
+    const isoDate = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const record = Array.isArray(attendanceHistory)
+      ? attendanceHistory.find((r) => String(r.date || '').slice(0, 10) === isoDate)
+      : null;
+
+    if (isoDate === todayIso) {
+      const rec = record || todayRecord;
+      return {
+        type: 'today',
+        label: isMr ? 'आज' : 'Today',
+        inTime: rec?.punch_in_time || '-',
+        outTime: rec?.punch_out_time || '-',
+        note: rec?.notes || (rec?.punch_in_time ? (isMr ? 'सक्रिय उपस्थिती' : 'Active Duty') : (isMr ? 'आजची नोंद अद्याप नाही' : 'Not punched in yet')),
+      };
     }
+
+    if (record) {
+      const st = String(record.status || '').toLowerCase();
+      if (st.includes('absent') || st.includes('leave') || st.includes('गैरहजर') || st.includes('रजा')) {
+        return { type: 'leave', label: isMr ? 'रजा / गैरहजर' : 'Leave / Absent', note: record.notes || record.status };
+      }
+      if (st.includes('half') || st.includes('अर्धा') || (record.punch_in_time && (!record.punch_out_time || record.punch_out_time === '-'))) {
+        return {
+          type: 'incomplete',
+          label: isMr ? 'अपूर्ण / अर्धा दिवस' : 'Half Day / Incomplete',
+          inTime: record.punch_in_time || '-',
+          outTime: record.punch_out_time || '-',
+          note: record.notes || record.status,
+        };
+      }
+      return {
+        type: 'present',
+        label: isMr ? 'हजर' : 'Present',
+        inTime: record.punch_in_time || '-',
+        outTime: record.punch_out_time || '-',
+        note: record.notes || (isMr ? 'पूर्ण उपस्थिती' : 'Full Day Duty'),
+      };
+    }
+
     const dayOfWeek = new Date(calYear, calMonth, day).getDay();
-    if (dayOfWeek === 0) return { type: 'sunday', label: isMr ? 'रविवार' : 'Sunday' };
-    if (day < 17) return { type: 'present', label: isMr ? 'हजर' : 'Present', inTime: '09:15 AM', outTime: '06:30 PM' };
-    return { type: 'future', label: isMr ? 'नियोजित' : 'Upcoming' };
+    if (dayOfWeek === 0) return { type: 'sunday', label: isMr ? 'रविवार सुट्टी' : 'Sunday Off', note: isMr ? 'साप्ताहिक सुट्टी' : 'Weekly Off' };
+    if (isoDate > todayIso) return { type: 'future', label: isMr ? 'नियोजित' : 'Upcoming' };
+    return { type: 'future', label: isMr ? 'नोंद उपलब्ध नाही' : 'No record' };
   };
 
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();

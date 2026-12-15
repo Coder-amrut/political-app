@@ -465,20 +465,12 @@ function LocationMasterExplorer({ language = 'en' }) {
         setTalukaSaveSuccess('');
       }, 1200);
     } catch (err) {
-      const fallbackTaluka = {
-        district_code: newTalukaForm.district_code,
-        taluka_code: newTalukaForm.taluka_code || String(Date.now()),
-        taluka_name: newTalukaForm.taluka_name.trim(),
-      };
-      setTalukas((prev) => [fallbackTaluka, ...prev]);
-      if (activeCategory === 'talukas') {
-        setTableData((prev) => [fallbackTaluka, ...prev]);
-      }
-      setTalukaSaveSuccess(language === 'mr' ? 'तालुका यशस्वीरित्या जोडला गेला!' : 'Taluka added successfully!');
-      setTimeout(() => {
-        setIsAddTalukaModalOpen(false);
-        setTalukaSaveSuccess('');
-      }, 1200);
+      console.error('Save taluka failed:', err);
+      alert(
+        err?.response?.data?.message ||
+        err?.message ||
+        (language === 'mr' ? 'तालुका जतन करताना त्रुटी आली.' : 'Failed to save taluka.')
+      );
     } finally {
       setIsSavingTaluka(false);
     }

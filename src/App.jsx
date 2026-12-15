@@ -31,7 +31,7 @@ export default function App() {
           animation: 'spin 0.8s linear infinite'
         }} />
         <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-        <span style={{ fontSize: '14px', fontWeight: '600' }}>लोड होत आहे... / Loading...</span>
+        <span style={{ fontSize: '14px', fontWeight: '600' }}>लोड होत आहे...</span>
       </div>
     );
   }
@@ -41,8 +41,7 @@ export default function App() {
     user?.roles?.includes('ADMIN') ||
     user?.roles?.includes('SUPER_ADMIN') ||
     user?.role === 'ADMIN' ||
-    user?.role === 'SUPER_ADMIN' ||
-    user?.email?.toLowerCase().includes('admin')
+    user?.role === 'SUPER_ADMIN'
   );
 
   return (

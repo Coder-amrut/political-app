@@ -1312,7 +1312,7 @@ export default function ProfileTab({
             >
               <button
                 type="button"
-                onClick={() => alert(isMr ? 'पासवर्ड बदलण्याची सुरक्षित लिंक आपल्या नोंदणीकृत मोबाईलवर पाठवली आहे.' : 'Password reset link sent to mobile.')}
+                onClick={() => alert(isMr ? 'पासवर्ड बदलण्यासाठी कृपया मुख्य लॉगिन स्क्रीनवरील "पासवर्ड विसरलात?" पर्याय वापरा.' : 'Please use the Forgot Password option on the login screen to reset your password.')}
                 className="karyakarta-btn karyakarta-btn-outline"
                 style={{ fontSize: '12.5px', padding: '8px 14px', minHeight: '40px' }}
               >

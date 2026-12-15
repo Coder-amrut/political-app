@@ -70,12 +70,12 @@ export default function BackupRestoreEngine({ lang = 'mr' }) {
             isMr ? 'स्थिती' : 'Status',
             isMr ? 'कालावधी' : 'Duration'
           ],
-          rows: (projects.length > 0 ? projects : [{ id: 1, name: 'सांगली विधानसभा निवडणूक २०२६', election_level: 'State/Assembly', state_name: 'महाराष्ट्र', district_name: 'सांगली', status: 'ACTIVE', start_date: '२०२६-०१-०१', end_date: '२०२६-१२-३१' }]).map((p) => [
+          rows: projects.map((p) => [
             `#PRJ-${p.id}`,
             p.name || 'प्रकल्प नोंद',
-            p.election_level || p.category || 'विधानसभा',
-            [p.state_name, p.district_name, p.taluka_name].filter(Boolean).join(' > ') || 'महाराष्ट्र > सांगली',
-            p.status || 'ACTIVE',
+            p.election_level || p.category || '-',
+            [p.state_name, p.district_name, p.taluka_name].filter(Boolean).join(' > ') || '-',
+            p.status || '-',
             `${p.start_date || '-'} ते ${p.end_date || '-'}`
           ])
         },
@@ -227,10 +227,10 @@ export default function BackupRestoreEngine({ lang = 'mr' }) {
             isMr ? 'समाप्ती वेळ' : 'End Time',
             isMr ? 'नोंदणी तारीख' : 'Created At'
           ],
-          rows: (elections.length > 0 ? elections : [{ name: 'सांगली विधानसभा निवडणूक २०२६ (EVM डेमो)', status: 'ACTIVE', total_votes: '७८', end_time: 'सक्रिय' }]).map((el) => [
-            el.name || 'निवडणूक',
-            el.status || 'ACTIVE',
-            el.total_votes ? `${el.total_votes} मते` : '० मते',
+          rows: elections.map((el) => [
+            el.name || '-',
+            el.status || '-',
+            el.total_votes !== undefined ? `${el.total_votes} मते` : '० मते',
             el.end_time || '-',
             el.created_at ? new Date(el.created_at).toLocaleDateString(isMr ? 'mr-IN' : 'en-IN') : '-'
           ])
@@ -260,7 +260,7 @@ export default function BackupRestoreEngine({ lang = 'mr' }) {
           ? (isMr ? `स्नॅपशॉट: ${specificBackup.filename} (${specificBackup.file_size_formatted})` : `Snapshot: ${specificBackup.filename}`)
           : (isMr ? 'प्रणाली मधील सर्व टेबल्स व मोड्युल्सचा थेट रिस्टोअर-रेडी अहवाल' : 'Live Database Complete Multi-Module Export'),
         summaryStats: [
-          { label: isMr ? 'प्रकल्प (Projects)' : 'Projects', value: projects.length || 1, color: '#1e3a8a' },
+          { label: isMr ? 'प्रकल्प (Projects)' : 'Projects', value: projects.length, color: '#1e3a8a' },
           { label: isMr ? 'वापरकर्ते (Users)' : 'Users', value: users.length, color: '#0369a1' },
           { label: isMr ? 'मतदार CRM' : 'Voters', value: citizens.length, color: '#047857' },
           { label: isMr ? 'बूथ (Booths)' : 'Booths', value: booths.length, color: '#b45309' },
@@ -319,8 +319,21 @@ export default function BackupRestoreEngine({ lang = 'mr' }) {
     }
   };
 
-  const handleDownloadBackup = (id, filename) => {
-    window.open(`http://127.0.0.1:8000/api/admin/system/backups/${id}/download`, '_blank');
+  const handleDownloadBackup = async (id, filename) => {
+    try {
+      const res = await apiClient.get(`/admin/system/backups/${id}/download`, { responseType: 'blob' });
+      const blobUrl = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename || `backup-${id}.sql`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    } catch (err) {
+      console.error('Download backup failed:', err);
+      alert(isMr ? 'बॅकअप डाउनलोड करताना त्रुटी आली.' : 'Failed to download backup.');
+    }
   };
 
   const handleExecuteRestore = async () => {

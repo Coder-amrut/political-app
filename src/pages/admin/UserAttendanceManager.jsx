@@ -68,19 +68,17 @@ export default function UserAttendanceManager({ language = 'mr' }) {
     enforce_strict_geofence: true,
   });
 
-  // Maximum allowed attendance date: yesterday (today and future dates removed)
+  // Maximum allowed attendance date: today (today and past dates allowed, future blocked)
   const maxAllowedDate = useMemo(() => {
     const d = new Date();
-    d.setDate(d.getDate() - 1);
     return d.toISOString().split('T')[0];
   }, []);
 
-  // Calendar Date & Filters State (defaults to yesterday)
-  const [attendanceDate, setAttendanceDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return d.toISOString().split('T')[0];
-  });
+  // Today's date string for quick access
+  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+
+  // Calendar Date & Filters State (defaults to today)
+  const [attendanceDate, setAttendanceDate] = useState(() => todayStr);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [selectedFilterCategory, setSelectedFilterCategory] = useState('status'); // 'status' | 'role' | 'compliance'
   const [openFilterMenu, setOpenFilterMenu] = useState(null); // 'status' | 'role' | 'compliance' | null
@@ -104,8 +102,14 @@ export default function UserAttendanceManager({ language = 'mr' }) {
     }
   };
 
+  const handleToday = () => {
+    setAttendanceDate(todayStr);
+  };
+
   const handleYesterday = () => {
-    setAttendanceDate(maxAllowedDate);
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    setAttendanceDate(d.toISOString().split('T')[0]);
   };
 
   const formatDisplayDate = (dateStr) => {
@@ -725,7 +729,7 @@ export default function UserAttendanceManager({ language = 'mr' }) {
                 ◀
               </button>
 
-              {/* Calendar Icon + Native Date Input (Restricted to Yesterday & Earlier) */}
+              {/* Calendar Icon + Native Date Input (Today & Past dates allowed) */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', position: 'relative' }}>
                 <Calendar size={18} style={{ color: '#2563eb', flexShrink: 0 }} />
                 <input
@@ -753,12 +757,39 @@ export default function UserAttendanceManager({ language = 'mr' }) {
                 />
               </div>
 
-              {/* Next Day Button (Disabled if at or past Yesterday) */}
+              {/* Today Button - Quick jump to today's attendance */}
+              <button
+                type="button"
+                onClick={handleToday}
+                disabled={attendanceDate === todayStr}
+                title={attendanceDate === todayStr ? (isMr ? 'आजची तारीख आधीच निवडलेली आहे' : 'Today already selected') : (isMr ? 'आज (Today)' : 'Today')}
+                style={{
+                  background: attendanceDate === todayStr ? '#dcfce7' : '#ffffff',
+                  border: attendanceDate === todayStr ? '1.5px solid #86efac' : '1px solid #22c55e',
+                  borderRadius: '8px',
+                  padding: '6px 10px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: attendanceDate === todayStr ? 'not-allowed' : 'pointer',
+                  color: attendanceDate === todayStr ? '#15803d' : '#16a34a',
+                  fontWeight: 800,
+                  fontSize: '11px',
+                  fontFamily: 'inherit',
+                  opacity: attendanceDate === todayStr ? 0.6 : 1,
+                  transition: 'all 0.15s ease',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                📅 {isMr ? 'आज' : 'Today'}
+              </button>
+
+              {/* Next Day Button (Disabled if at today or future) */}
               <button
                 type="button"
                 onClick={handleNextDay}
                 disabled={attendanceDate >= maxAllowedDate}
-                title={attendanceDate >= maxAllowedDate ? (isMr ? 'पुढील तारीख (आज व पुढील) उपलब्ध नाही' : 'Future/today date not allowed') : (isMr ? 'पुढचा दिवस' : 'Next Day')}
+                title={attendanceDate >= maxAllowedDate ? (isMr ? 'पुढील तारीख (भविष्य) उपलब्ध नाही' : 'Future dates not allowed') : (isMr ? 'पुढचा दिवस' : 'Next Day')}
                 style={{
                   background: '#ffffff',
                   border: '1px solid #cbd5e1',

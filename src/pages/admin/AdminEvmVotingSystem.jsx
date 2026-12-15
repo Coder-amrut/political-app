@@ -4,11 +4,15 @@ import voteSongAudio from '../../assets/vote_song.mp3';
 import wrongSoundAudio from '../../assets/wrong_sound.mp3';
 
 const isNetworkOnline = () => (typeof navigator !== 'undefined' ? navigator.onLine : true);
-const enqueueOfflineItem = (type, payload) => {
+const enqueueOfflineItem = (itemOrType, maybePayload) => {
   try {
     const raw = localStorage.getItem('admin_evm_offline_queue');
     const queue = raw ? JSON.parse(raw) : [];
-    queue.push({ id: Date.now(), type, payload, timestamp: new Date().toISOString() });
+    const entry =
+      typeof itemOrType === 'object' && itemOrType !== null
+        ? { id: Date.now(), ...itemOrType, timestamp: new Date().toISOString() }
+        : { id: Date.now(), type: itemOrType, payload: maybePayload, timestamp: new Date().toISOString() };
+    queue.push(entry);
     localStorage.setItem('admin_evm_offline_queue', JSON.stringify(queue));
   } catch (e) {
     console.error('Offline enqueue failed:', e);
@@ -623,7 +627,7 @@ function KarkartaEvmVotingSystem({ user, isMr = true, isAdmin: isAdminProp }) {
         setHasVoted(true);
         const votedCand = candidates.find(c => String(c.id) === String(workerVote?.candidate_id)) || candidate;
         setVoteSuccessModalCandidate(votedCand);
-      } else {
+      } else if (!err?.response) {
         enqueueOfflineItem({
           type: 'EVM_VOTE',
           label_mr: `मत - ${candidate.candidate_name}`,
@@ -654,6 +658,8 @@ function KarkartaEvmVotingSystem({ user, isMr = true, isAdmin: isAdminProp }) {
         setTimeout(() => {
           setVoteSuccessModalCandidate(candidate);
         }, 1100);
+      } else {
+        setError(err?.response?.data?.message || (isMr ? 'मत नोंदवताना सर्व्हर त्रुटी आली.' : 'Server rejected the vote request.'));
       }
     }
 

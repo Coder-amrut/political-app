@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import BackButton from '../../components/BackButton';
@@ -74,7 +74,6 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { translations } from './translations';
-import Webcam from 'react-webcam';
 import { workerApi } from './workerApi';
 import KarkartaEvmVotingSystem from './components/KarkartaEvmVotingSystem';
 import AdminPhoneChatbot from '../admin/AdminPhoneChatbot';
@@ -190,7 +189,7 @@ export default function WorkerDashboard() {
   const [language, setLanguage] = useState(() => {
     try {
       const stored = localStorage.getItem('karyakarta_lang');
-      if (!stored || stored === 'en') {
+      if (!stored) {
         localStorage.setItem('karyakarta_lang', 'mr');
         return 'mr';
       }
@@ -322,56 +321,7 @@ export default function WorkerDashboard() {
 
   const [complaintFilter, setComplaintFilter] = useState('All');
   const [complaintSearchQuery, setComplaintSearchQuery] = useState('');
-  const [complaintsData, setComplaintsData] = useState([
-    {
-      id: 1004,
-      complaint_code: 'C-1004',
-      name: 'पूजा सुरेश रानडे',
-      phone: '99887 45678',
-      phone_raw: '9988745678',
-      category: 'स्ट्रीट लाईट',
-      desc: 'शाळेसमोरील ३ पथदिवे बंद आहेत. विद्युत विभागाकडे लेखी मागणी नोंदवली आहे.',
-      date: '०३ ऑक्टोबर २०२६',
-      date_reported: '०३ ऑक्टोबर २०२६',
-      status: 'Resolved',
-    },
-    {
-      id: 1003,
-      complaint_code: 'C-1003',
-      name: 'योगेश दीपक कदम',
-      phone: '97641 12233',
-      phone_raw: '9764112233',
-      category: 'कचरा व्यवस्थापन',
-      desc: 'गावभाग परिसरात घंटागाडी वेळेवर येत नाही. आरोग्य निरीक्षकांशी चर्चा करून नवीन वेळ निश्चित केली आहे.',
-      date: '०५ ऑक्टोबर २०२६',
-      date_reported: '०५ ऑक्टोबर २०२६',
-      status: 'In Progress',
-    },
-    {
-      id: 1002,
-      complaint_code: 'C-1002',
-      name: 'रेखा पांडुरंग सावंत',
-      phone: '94215 56677',
-      phone_raw: '9421556677',
-      category: 'रस्ता डांबरीकरण',
-      desc: 'वसंत कॉलनी मुख्य रस्त्यावरील खड्डे बुजविणे आवश्यक. सस्तन आवरीपाने आवडत. महानगरपालिकेकडून डांबरीकरणाचे काम पूर्ण झाले.',
-      date: '०७ ऑक्टोबर २०२६',
-      date_reported: '०७ ऑक्टोबर २०२६',
-      status: 'Resolved',
-    },
-    {
-      id: 1001,
-      complaint_code: 'C-1001',
-      name: 'अमोल बापूसाहेब पाटील',
-      phone: '98220 11445',
-      phone_raw: '9822011445',
-      category: 'पाणी पुरवठा',
-      desc: 'प्रभाग क्र. १२ मधील जलवाहिनी फुटल्याने कमी दाबाने पाणी येत आहे. दुरुस्तीचे काम हाती घेतले आहे.',
-      date: '०१ ऑक्टोबर २०२६',
-      date_reported: '०१ ऑक्टोबर २०२६',
-      status: 'Pending',
-    },
-  ]);
+  const [complaintsData, setComplaintsData] = useState([]);
 
   const [attendanceState, setAttendanceState] = useState('Not Started');
   const [attendanceHistory, setAttendanceHistory] = useState([]);
@@ -720,6 +670,13 @@ export default function WorkerDashboard() {
     }
   };
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      loadTasks();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [loadTasks]);
+
   const handleCreateTask = async (e) => {
     e.preventDefault();
     if (!newTaskData.title.trim()) return;
@@ -892,159 +849,72 @@ export default function WorkerDashboard() {
     ]);
   };
 
-  // Webcam Attendance & Dedicated Punch In / Punch Out
-  const [isScanningFace, setIsScanningFace] = useState(false);
-  const [punchMode, setPunchMode] = useState('IN'); // 'IN' or 'OUT'
-  const [webcamError, setWebcamError] = useState(false);
+  // Simple Attendance - Direct Punch In / Punch Out (No Camera Required)
+  const [isPunching, setIsPunching] = useState(false);
   const [locationDetecting, setLocationDetecting] = useState(false);
   const [currentCoords, setCurrentCoords] = useState(null);
-  const webcamRef = useRef(null);
-
-  const startPunchIn = () => {
-    setPunchMode('IN');
-    setIsScanningFace(true);
-    setWebcamError(false);
-    detectCurrentLocation();
-  };
-
-  const startPunchOut = () => {
-    setPunchMode('OUT');
-    setIsScanningFace(true);
-    setWebcamError(false);
-    detectCurrentLocation();
-  };
 
   const detectCurrentLocation = () => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) return Promise.resolve(null);
     setLocationDetecting(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lng = Number(pos.coords.longitude.toFixed(6));
-        let addr = `अक्षांश: ${lat}, रेखांश: ${lng}`;
-        try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18`);
-          if (res.ok) {
-            const d = await res.json();
-            if (d.display_name) addr = d.display_name;
-          }
-        } catch (e) { }
-        setCurrentCoords({ latitude: lat, longitude: lng, address: addr });
-        setLocationDetecting(false);
-      },
-      () => setLocationDetecting(false),
-      { timeout: 7000, enableHighAccuracy: true }
-    );
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          let addr = `अक्षांश: ${lat}, रेखांश: ${lng}`;
+          try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18`);
+            if (res.ok) {
+              const d = await res.json();
+              if (d.display_name) addr = d.display_name;
+            }
+          } catch (e) { }
+          const coords = { latitude: lat, longitude: lng, address: addr };
+          setCurrentCoords(coords);
+          setLocationDetecting(false);
+          resolve(coords);
+        },
+        () => {
+          setLocationDetecting(false);
+          resolve(null);
+        },
+        { timeout: 10000, enableHighAccuracy: true, maximumAge: 0 } // maximumAge: 0 forces fresh location
+      );
+    });
   };
 
-  const confirmPunch = async () => {
-    let photoSrc = null;
+  const handlePunchIn = async () => {
+    setIsPunching(true);
     try {
-      if (webcamRef.current) {
-        photoSrc = webcamRef.current.getScreenshot();
-      }
-    } catch (e) {
-      console.warn('Webcam screenshot capture issue:', e);
-    }
-
-    setIsScanningFace(false);
-
-    // Retrieve current geolocation if not already cached
-    const getLocationData = () =>
-      new Promise((resolve) => {
-        if (currentCoords) {
-          resolve(currentCoords);
-          return;
-        }
-        if (!navigator.geolocation) {
-          resolve(null);
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            const lat = Number(pos.coords.latitude.toFixed(6));
-            const lng = Number(pos.coords.longitude.toFixed(6));
-            let addr = `अक्षांश: ${lat}, रेखांश: ${lng}`;
-            try {
-              const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18`);
-              if (res.ok) {
-                const d = await res.json();
-                if (d.display_name) addr = d.display_name;
-              }
-            } catch (e) { }
-            resolve({ latitude: lat, longitude: lng, address: addr });
-          },
-          () => resolve(null),
-          { timeout: 7000, enableHighAccuracy: true }
-        );
-      });
-
-    const locationData = (await getLocationData()) || {};
-
-    // 1. Direct offline check
-    if (!isNetworkOnline()) {
-      enqueueOfflineItem({
-        type: punchMode === 'IN' ? 'ATTENDANCE_IN' : 'ATTENDANCE_OUT',
-        label_mr: punchMode === 'IN' ? 'सकाळची उपस्थिती (Punch In)' : 'कर्तव्य समाप्ती (Punch Out)',
-        label_en: punchMode === 'IN' ? 'Punch In Attendance' : 'Punch Out Attendance',
-        payload: {
-          photo: photoSrc,
-          locationData
-        }
-      });
-
-      if (punchMode === 'IN') {
-        setAttendanceState('Punched In');
-        addActivity('clock', 'सकाळची उपस्थिती (Offline Punch In) नोंदवली', '#ecfdf5', '#059669');
-        alert(isMr
-          ? '📶 ऑफलाइन हजेरी (Punch In) डिव्हाइसवर नोंदवली गेली आहे!\nनेटवर्क उपलब्ध होताच ती आपोआप डेटाबेसमध्ये सिंक होईल.'
-          : '📶 Punched In offline! Will automatically sync to database when online.');
-      } else {
-        setAttendanceState('Completed');
-        addActivity('clock', 'कर्तव्य समाप्ती (Offline Punch Out) नोंदवली', '#fff7ed', '#ea580c');
-        alert(isMr
-          ? '📶 ऑफलाइन निर्गमन (Punch Out) डिव्हाइसवर नोंदवले गेले आहे!\nनेटवर्क उपलब्ध होताच ते आपोआप डेटाबेसमध्ये सिंक होईल.'
-          : '📶 Punched Out offline! Will automatically sync to database when online.');
-      }
-      return;
-    }
-
-    try {
-      if (punchMode === 'IN') {
-        await workerApi.punchIn(photoSrc, locationData);
-        setAttendanceState('Punched In');
-        addActivity('clock', 'सकाळची उपस्थिती (Punch In) नोंदवली', '#ecfdf5', '#059669');
-        alert(isMr ? 'हजेरी (Punch In) यशस्वीरीत्या नोंदवली!' : 'Punched In successfully!');
-      } else {
-        await workerApi.punchOut(photoSrc, locationData);
-        setAttendanceState('Completed');
-        addActivity('clock', 'कर्तव्य समाप्ती (Punch Out) नोंदवली', '#fff7ed', '#ea580c');
-        alert(isMr ? 'निर्गमन (Punch Out) यशस्वीरीत्या नोंदवले!' : 'Punched Out successfully!');
-      }
-      await Promise.all([
-        loadAttendance(),
-        loadOverview(),
-        loadAttendancePolicy()
-      ]);
+      const locationData = await detectCurrentLocation();
+      await workerApi.punchIn(null, locationData || {});
+      setAttendanceState('Punched In');
+      addActivity('clock', 'सकाळची उपस्थिती (Punch In) नोंदवली', '#ecfdf5', '#059669');
+      alert(isMr ? 'हजेरी (Punch In) यशस्वीरीत्या नोंदवली!' : 'Punched In successfully!');
+      await Promise.all([loadAttendance(), loadOverview(), loadAttendancePolicy()]);
     } catch (err) {
-      console.error('Attendance error:', err);
-      // Fallback to offline queue on network failures
-      if (!isNetworkOnline() || err?.code === 'ERR_NETWORK' || !err?.response) {
-        enqueueOfflineItem({
-          type: punchMode === 'IN' ? 'ATTENDANCE_IN' : 'ATTENDANCE_OUT',
-          label_mr: punchMode === 'IN' ? 'सकाळची उपस्थिती (Punch In)' : 'कर्तव्य समाप्ती (Punch Out)',
-          label_en: punchMode === 'IN' ? 'Punch In Attendance' : 'Punch Out Attendance',
-          payload: { photo: photoSrc, locationData }
-        });
-        if (punchMode === 'IN') setAttendanceState('Punched In');
-        else setAttendanceState('Completed');
-        alert(isMr
-          ? '📶 नेटवर्क उपलब्ध नसल्यामुळे हजेरी ऑफलाइन साठवली आहे. इंटरनेट आल्यावर आपोआप सिंक होईल.'
-          : '📶 Network unavailable. Attendance saved offline and will auto-sync when online.');
-        return;
-      }
-      const msg = err.response?.data?.message || err.message || 'उपस्थिती नोंदवताना त्रुटी आली.';
-      alert(msg);
+      console.error('Punch In error:', err);
+      alert(err.response?.data?.message || 'उपस्थिती नोंदवताना त्रुटी आली.');
+    } finally {
+      setIsPunching(false);
+    }
+  };
+
+  const handlePunchOut = async () => {
+    setIsPunching(true);
+    try {
+      const locationData = await detectCurrentLocation();
+      await workerApi.punchOut(null, locationData || {});
+      setAttendanceState('Completed');
+      addActivity('clock', 'कर्तव्य समाप्ती (Punch Out) नोंदवली', '#fff7ed', '#ea580c');
+      alert(isMr ? 'निर्गमन (Punch Out) यशस्वीरीत्या नोंदवले!' : 'Punched Out successfully!');
+      await Promise.all([loadAttendance(), loadOverview(), loadAttendancePolicy()]);
+    } catch (err) {
+      console.error('Punch Out error:', err);
+      alert(err.response?.data?.message || 'निर्गमन नोंदवताना त्रुटी आली.');
+    } finally {
+      setIsPunching(false);
     }
   };
 
@@ -1505,6 +1375,7 @@ export default function WorkerDashboard() {
           activities={activities}
           setActiveTab={setActiveTab}
           LiveClock={LiveClock}
+          handleToggleTask={handleToggleTask}
         />
       );
     }
@@ -1564,15 +1435,9 @@ export default function WorkerDashboard() {
           currentCoords={currentCoords}
           locationDetecting={locationDetecting}
           detectCurrentLocation={detectCurrentLocation}
-          startPunchIn={startPunchIn}
-          startPunchOut={startPunchOut}
-          isScanningFace={isScanningFace}
-          setIsScanningFace={setIsScanningFace}
-          punchMode={punchMode}
-          webcamRef={webcamRef}
-          webcamError={webcamError}
-          setWebcamError={setWebcamError}
-          confirmPunch={confirmPunch}
+          handlePunchIn={handlePunchIn}
+          handlePunchOut={handlePunchOut}
+          isPunching={isPunching}
           LiveClock={LiveClock}
         />
       );
@@ -1664,7 +1529,7 @@ export default function WorkerDashboard() {
     }
 
     if (activeTab === 'Hierarchy') {
-      return <HierarchyTab isMr={isMr} />;
+      return <HierarchyTab isMr={isMr} hierarchyData={hierarchyData} user={user} />;
     }
 
     return (
@@ -2459,41 +2324,6 @@ export default function WorkerDashboard() {
           </div>
 
           <div className="mobile-header-right">
-            {/* Quick Switch to Admin Portal Button for testing & client demos */}
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem('officer_portal_user', JSON.stringify({
-                  id: 1,
-                  full_name: 'App Administrator (मुख्य ॲडमिन)',
-                  name: 'Admin',
-                  email: 'appadmin@gmail.com',
-                  phone: '9876543210',
-                  status: 'ACTIVE',
-                  roles: ['ADMIN', 'SUPER_ADMIN'],
-                  role: 'ADMIN'
-                }));
-                window.location.href = '/admin';
-              }}
-              style={{
-                background: 'linear-gradient(135deg, #ff7e2a 0%, #ff5200 100%)',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '999px',
-                padding: '4px 9px',
-                fontSize: '11px',
-                fontWeight: '850',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                boxShadow: '0 2px 8px rgba(255, 82, 0, 0.4)'
-              }}
-              title={isMr ? 'ॲडमिन डॅशबोर्ड पहा (Switch to Admin)' : 'Switch to Admin Dashboard'}
-            >
-              <span>👑</span>
-              <span>{isMr ? 'ॲडमिन' : 'Admin'}</span>
-            </button>
 
             <span
               className={`mobile-status-pill ${isOnline ? 'online' : 'offline'}`}

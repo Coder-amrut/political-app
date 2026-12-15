@@ -447,46 +447,47 @@ export default function AreaOverviewDashboard({ onNavigate, lang = 'mr' }) {
               </tr>
             </thead>
             <tbody>
-              {[
-                { sr: '१', name: 'सांगली शहर मध्य', taluka: 'मिरज', pop: '१,१२,४००', voters: '८२,४५०', male: '४२,१००', female: '४०,३५०', booths: '८४', prabhari: '१००% पूर्ण' },
-                { sr: '२', name: 'माधवनगर', taluka: 'मिरज', pop: '२८,५००', voters: '२१,४००', male: '११,०५०', female: '१०,३५०', booths: '२४', prabhari: '१००% पूर्ण' },
-                { sr: '३', name: 'कुपवाड औद्योगिक वसाहत', taluka: 'मिरज', pop: '४२,१००', voters: '३१,२००', male: '१६,५००', female: '१४,७००', booths: '३६', prabhari: '९५% पूर्ण' },
-                { sr: '४', name: 'विश्रामबाग पश्चिम', taluka: 'मिरज', pop: '३८,६००', voters: '२८,९००', male: '१४,८००', female: '१४,१००', booths: '३२', prabhari: '१००% पूर्ण' },
-                { sr: '५', name: 'कसबे डिग्रज', taluka: 'मिरज', pop: '१९,२००', voters: '१४,६००', male: '७,५००', female: '७,१००', booths: '१६', prabhari: '१००% पूर्ण' },
-                { sr: '६', name: 'बामणी परिसर', taluka: 'मिरज', pop: '१४,८००', voters: '११,२५०', male: '५,८००', female: '५,४५०', booths: '१२', prabhari: '१००% पूर्ण' },
-              ].map((row, idx) => (
-                <tr
-                  key={idx}
-                  style={{
-                    borderBottom: '1px solid #f1f5f9',
-                    background: idx % 2 === 0 ? '#ffffff' : '#fafafa',
-                    transition: 'background 0.15s ease',
-                  }}
-                  onMouseOver={(e) => (e.currentTarget.style.background = '#f1f5f9')}
-                  onMouseOut={(e) => (e.currentTarget.style.background = idx % 2 === 0 ? '#ffffff' : '#fafafa')}
-                >
-                  <td style={{ padding: '10px 14px', fontWeight: '750', color: '#64748b' }}>{row.sr}</td>
-                  <td style={{ padding: '10px 14px', fontWeight: '800', color: '#0f172a' }}>
-                    🏛️ {row.name}
-                  </td>
-                  <td style={{ padding: '10px 14px', color: '#475569', fontWeight: '600' }}>{row.taluka}</td>
-                  <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: '700', color: '#0f172a' }}>{row.pop}</td>
-                  <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: '800', color: '#047857' }}>{row.voters}</td>
-                  <td style={{ padding: '10px 14px', textAlign: 'right', fontSize: '12px', color: '#475569' }}>
-                    {row.male} / {row.female}
-                  </td>
-                  <td style={{ padding: '10px 14px', textAlign: 'center' }}>
-                    <span style={{ background: '#eff6ff', color: '#1e40af', padding: '3px 8px', borderRadius: '6px', fontWeight: '800', fontSize: '12px' }}>
-                      {row.booths} बूथ
-                    </span>
-                  </td>
-                  <td style={{ padding: '10px 14px', textAlign: 'center' }}>
-                    <span style={{ background: '#ecfdf5', color: '#15803d', padding: '3px 8px', borderRadius: '6px', fontWeight: '750', fontSize: '11.5px', border: '1px solid #a7f3d0' }}>
-                      ✓ {row.prabhari}
-                    </span>
+              {Array.isArray(data?.ward_breakdown) && data.ward_breakdown.length > 0 ? (
+                data.ward_breakdown.map((row, idx) => (
+                  <tr
+                    key={idx}
+                    style={{
+                      borderBottom: '1px solid #f1f5f9',
+                      background: idx % 2 === 0 ? '#ffffff' : '#fafafa',
+                      transition: 'background 0.15s ease',
+                    }}
+                    onMouseOver={(e) => (e.currentTarget.style.background = '#f1f5f9')}
+                    onMouseOut={(e) => (e.currentTarget.style.background = idx % 2 === 0 ? '#ffffff' : '#fafafa')}
+                  >
+                    <td style={{ padding: '10px 14px', fontWeight: '750', color: '#64748b' }}>{row.sr || idx + 1}</td>
+                    <td style={{ padding: '10px 14px', fontWeight: '800', color: '#0f172a' }}>
+                      🏛️ {row.name || '-'}
+                    </td>
+                    <td style={{ padding: '10px 14px', color: '#475569', fontWeight: '600' }}>{row.taluka || '-'}</td>
+                    <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: '700', color: '#0f172a' }}>{row.pop ?? '-'}</td>
+                    <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: '800', color: '#047857' }}>{row.voters ?? '-'}</td>
+                    <td style={{ padding: '10px 14px', textAlign: 'right', fontSize: '12px', color: '#475569' }}>
+                      {row.male ?? '-'} / {row.female ?? '-'}
+                    </td>
+                    <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                      <span style={{ background: '#eff6ff', color: '#1e40af', padding: '3px 8px', borderRadius: '6px', fontWeight: '800', fontSize: '12px' }}>
+                        {row.booths ?? 0} {isMr ? 'बूथ' : 'booths'}
+                      </span>
+                    </td>
+                    <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                      <span style={{ background: '#ecfdf5', color: '#15803d', padding: '3px 8px', borderRadius: '6px', fontWeight: '750', fontSize: '11.5px', border: '1px solid #a7f3d0' }}>
+                        {row.prabhari || '-'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={8} style={{ padding: '24px', textAlign: 'center', color: '#64748b', fontWeight: '600' }}>
+                    {isMr ? 'गाव व प्रभागनिहाय आकडेवारी डेटाबेसमध्ये अद्याप उपलब्ध नाही.' : 'No village/ward demographic breakdown data returned by backend yet.'}
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
@@ -669,20 +670,18 @@ export default function AreaOverviewDashboard({ onNavigate, lang = 'mr' }) {
             navLabel_mr: 'कार्यकर्ते व्यवस्थापनात जा →',
             navLabel_en: 'Go to Officers Management →',
             stats: [
-              { label_mr: 'आज उपस्थित कार्यकर्ते', label_en: 'Active Today', value: profile.active_karyakartas_today, color: '#16a34a' },
-              { label_mr: 'एकूण नोंदणीकृत कार्यकर्ते', label_en: 'Total Registered', value: profile.total_karyakartas, color: '#2563eb' },
-              { label_mr: 'उपस्थिती प्रमाण %', label_en: 'Attendance Rate', value: `${Math.round((profile.active_karyakartas_today / profile.total_karyakartas) * 100)}%`, color: '#ea580c' },
-              { label_mr: 'आज पूर्ण केलेले सर्वेक्षण', label_en: 'Surveys Today', value: '450+ कुटुंबे', color: '#7c3aed' },
+              { label_mr: 'आज उपस्थित कार्यकर्ते', label_en: 'Active Today', value: profile.active_karyakartas_today ?? 0, color: '#16a34a' },
+              { label_mr: 'एकूण नोंदणीकृत कार्यकर्ते', label_en: 'Total Registered', value: profile.total_karyakartas ?? 0, color: '#2563eb' },
+              { label_mr: 'उपस्थिती प्रमाण %', label_en: 'Attendance Rate', value: profile.total_karyakartas > 0 ? `${Math.round(((profile.active_karyakartas_today || 0) / profile.total_karyakartas) * 100)}%` : '0%', color: '#ea580c' },
+              { label_mr: 'आज पूर्ण केलेले सर्वेक्षण', label_en: 'Surveys Today', value: summary.surveys_today ?? 0, color: '#7c3aed' },
             ],
             details_mr: [
-              'सर्व कार्यकर्ते सध्या सांगली शहर, मिरज व कुपवाड महानगरपालिका क्षेत्रात घरोघरी जाऊन मतदार पडताळणी करत आहेत.',
-              'प्रत्येक अधिकाऱ्याने सरासरी २० ते २५ कुटुंबांशी संवाद साधून नागरी समस्या नोंदवल्या आहेत.',
-              'GPS हजेरी प्रणालीद्वारे सर्व कार्यकर्त्यांचे लोकेशन व पंच-इन रिअल-टाईम ट्रॅक होत आहे.',
+              'सर्व सक्रिय कार्यकर्ते नेमलेल्या प्रभागांत मतदार पडताळणी व संपर्क मोहीम राबवत आहेत.',
+              'GPS हजेरी प्रणालीद्वारे कार्यकर्त्यांचे लोकेशन व पंच-इन ट्रॅक केले जाते.',
             ],
             details_en: [
-              'All field workers are currently conducting door-to-door voter verification in assigned wards.',
-              'Each worker has interacted with an average of 20 to 25 households today.',
-              'GPS punch-in/out coordinates are tracked live with instant verification.',
+              'Field workers conduct door-to-door voter verification across assigned wards.',
+              'GPS punch-in/out coordinates are logged in the backend attendance table.',
             ],
           },
           booths: {
@@ -694,20 +693,18 @@ export default function AreaOverviewDashboard({ onNavigate, lang = 'mr' }) {
             navLabel_mr: 'मतदान केंद्र प्रगतीत जा →',
             navLabel_en: 'Go to Booth Progress →',
             stats: [
-              { label_mr: 'एकूण मतदान केंद्रे (बूथ)', label_en: 'Total Booths', value: profile.total_booths, color: '#2563eb' },
-              { label_mr: 'उच्च कव्हरेज बूथ (>75%)', label_en: 'High Coverage', value: summary.high_coverage_booths, color: '#16a34a' },
-              { label_mr: 'मध्यम कव्हरेज बूथ', label_en: 'Medium Coverage', value: summary.medium_coverage_booths, color: '#f59e0b' },
-              { label_mr: 'नेमलेले बूथ प्रमुख', label_en: 'Booth In-Charges', value: `${profile.total_booths} / ${profile.total_booths}`, color: '#047857' },
+              { label_mr: 'एकूण मतदान केंद्रे (बूथ)', label_en: 'Total Booths', value: profile.total_booths ?? 0, color: '#2563eb' },
+              { label_mr: 'उच्च कव्हरेज बूथ (>75%)', label_en: 'High Coverage', value: summary.high_coverage_booths ?? 0, color: '#16a34a' },
+              { label_mr: 'मध्यम कव्हरेज बूथ', label_en: 'Medium Coverage', value: summary.medium_coverage_booths ?? 0, color: '#f59e0b' },
+              { label_mr: 'नेमलेले बूथ प्रमुख', label_en: 'Booth In-Charges', value: `${summary.assigned_booths ?? (profile.total_booths || 0)} / ${profile.total_booths || 0}`, color: '#047857' },
             ],
             details_mr: [
-              'मतदारसंघातील सर्व २८५ मतदान केंद्रांवर बूथ कमिटी स्थापन करण्यात आलेली आहे.',
-              'प्रत्येक बूथवर मतदार यादी पडताळणी, मयत मतदारांची नावे वगळणे व नवीन मतदारांची नावनोंदणी सुरू आहे.',
-              'कमकुवत बुथवर विशेष संपर्क मोहीम राबवली जात आहे.',
+              'मतदारसंघातील नोंदणीकृत मतदान केंद्रांवर बूथ पातळीवरील कामकाज सुरू आहे.',
+              'मतदार यादी पडताळणी व नवीन मतदार नोंदणीसाठी बूथ प्रगती विभागातून थेट निरीक्षण करता येते.',
             ],
             details_en: [
-              'All 285 polling stations have active booth committees formed.',
-              'Electoral roll validation and new voter registration drive active across all wards.',
-              'Special voter outreach underway in critical and medium coverage booths.',
+              'Booth committees monitor voter verification across registered polling stations.',
+              'Open Booth Progress to inspect individual polling station coverage.',
             ],
           },
           crm: {
@@ -719,20 +716,16 @@ export default function AreaOverviewDashboard({ onNavigate, lang = 'mr' }) {
             navLabel_mr: 'नागरिक CRM मध्ये जा →',
             navLabel_en: 'Go to Citizen CRM →',
             stats: [
-              { label_mr: 'संपर्क झालेली कुटुंबे', label_en: 'Surveyed Households', value: profile.surveyed_households?.toLocaleString('en-IN') || '1,42,850', color: '#059669' },
-              { label_mr: 'अनुकूल मतदार कल %', label_en: 'Favorable Sentiment', value: `${profile.sentiment?.support || 68}%`, color: '#16a34a' },
-              { label_mr: 'तटस्थ मतदार कल %', label_en: 'Neutral Sentiment', value: `${profile.sentiment?.neutral || 22}%`, color: '#f59e0b' },
-              { label_mr: 'शासकीय योजना लाभार्थी', label_en: 'Scheme Beneficiaries', value: '64,200+', color: '#2563eb' },
+              { label_mr: 'संपर्क झालेली कुटुंबे', label_en: 'Surveyed Households', value: (profile.surveyed_households ?? 0).toLocaleString('en-IN'), color: '#059669' },
+              { label_mr: 'अनुकूल मतदार कल %', label_en: 'Favorable Sentiment', value: `${profile.sentiment?.support ?? 0}%`, color: '#16a34a' },
+              { label_mr: 'तटस्थ मतदार कल %', label_en: 'Neutral Sentiment', value: `${profile.sentiment?.neutral ?? 0}%`, color: '#f59e0b' },
+              { label_mr: 'शासकीय योजना लाभार्थी', label_en: 'Scheme Beneficiaries', value: (profile.scheme_beneficiaries ?? 0).toLocaleString('en-IN'), color: '#2563eb' },
             ],
             details_mr: [
-              'नागरिक CRM द्वारे मतदारांच्या समस्या, जात प्रवर्ग, शासकीय योजनांचा लाभ व संपर्क क्रमांक संकलित केले आहेत.',
-              'लाडकी बहीण योजना, पीएम किसान, संजय गांधी निराधार योजना लाभार्थ्यांची थेट नोंद झाली आहे.',
-              'मतदारसंघातील ६८% कुटुंबांनी नेतृत्वावर पूर्ण विश्वास व्यक्त केला आहे.',
+              'नागरिक CRM द्वारे मतदारांच्या समस्या, योजनांचा लाभ व संपर्क नोंदी संकलित केल्या जातात.',
             ],
             details_en: [
-              'Voter concerns, caste categories, scheme benefits, and verified contacts stored in CRM.',
-              'Direct tracking of state and central welfare beneficiaries.',
-              '68% favorable public sentiment recorded across verified household samples.',
+              'Voter concerns, welfare scheme status, and verified contacts are stored in CRM.',
             ],
           },
           meetings: {
@@ -744,20 +737,14 @@ export default function AreaOverviewDashboard({ onNavigate, lang = 'mr' }) {
             navLabel_mr: 'बैठका व दौऱ्यांचे वेळापत्रक पहा →',
             navLabel_en: 'Go to Meetings & Tours →',
             stats: [
-              { label_mr: 'नियोजित बैठका व दौरे', label_en: 'Scheduled Tours', value: summary.upcoming_meetings_count || 14, color: '#7c3aed' },
-              { label_mr: 'आजचे नियोजित कार्यक्रम', label_en: "Today's Events", value: '3 स्थानिक सभा', color: '#2563eb' },
-              { label_mr: 'अपेक्षित उपस्थिती', label_en: 'Expected Turnout', value: '4,500+ नागरिक', color: '#059669' },
-              { label_mr: 'स्थानिक कार्यकर्ता मेळावे', label_en: 'Worker Conclaves', value: '5 आयोजित', color: '#ea580c' },
+              { label_mr: 'नियोजित बैठका व दौरे', label_en: 'Scheduled Tours', value: summary.upcoming_meetings_count ?? upcomingMeetings.length ?? 0, color: '#7c3aed' },
+              { label_mr: 'आगामी यादीतील नोंदी', label_en: 'Listed Events', value: upcomingMeetings.length, color: '#2563eb' },
             ],
             details_mr: [
-              'नेत्यांचे आगामी दौरे गावपातळीवर व वॉर्डनिहाय नियोजित केले असून प्रमुख पदाधिकाऱ्यांना जबाबदाऱ्या वाटल्या आहेत.',
-              'स्थानिक समस्यांवर चर्चा करण्यासाठी थेट संवाद मेळाव्यांचे आयोजन करण्यात आले आहे.',
-              'प्रत्येक दौऱ्याचे मिनिट्स, उपस्थिती व घेतलेले निर्णय थेट प्रणालीत नोंदवले जातात.',
+              'बैठका व दौऱ्यांचे वेळापत्रक व उपस्थिती थेट प्रणालीत नोंदवली जाते.',
             ],
             details_en: [
-              'High-level field tours and ward-level conclaves scheduled with assigned leaders.',
-              'Direct citizen dialogue sessions organized for grievance resolution on the spot.',
-              'Meeting minutes, attendance, and action resolutions recorded live in the portal.',
+              'Meeting schedules and attendance logs are maintained live in the portal.',
             ],
           },
           tasks: {
@@ -769,20 +756,14 @@ export default function AreaOverviewDashboard({ onNavigate, lang = 'mr' }) {
             navLabel_mr: 'तक्रार निवारण कक्षात जा →',
             navLabel_en: 'Go to Grievance Redressal →',
             stats: [
-              { label_mr: 'एकूण नोंदवलेल्या तक्रारी', label_en: 'Total Grievances', value: summary.pending_grievances_count || 42, color: '#dc2626' },
-              { label_mr: 'अतितात्काळ समस्या', label_en: 'Urgent Issues', value: '18 प्रकरणे', color: '#991b1b' },
-              { label_mr: 'प्रगतीपथावर असलेली कामे', label_en: 'In Progress', value: '14 कामे', color: '#f59e0b' },
-              { label_mr: 'या आठवड्यात सोडवलेली', label_en: 'Resolved This Week', value: '28 तक्रारी', color: '#16a34a' },
+              { label_mr: 'प्रलंबित तक्रारी व कामे', label_en: 'Pending Tasks/Grievances', value: summary.pending_grievances_count ?? 0, color: '#dc2626' },
+              { label_mr: 'तातडीची कामे', label_en: 'Urgent Tasks', value: summary.urgent_tasks_count ?? 0, color: '#991b1b' },
             ],
             details_mr: [
-              'पाणीपुरवठा, रस्ते दुरुस्ती, वीज वितरण व ड्रेनेज संदर्भातील तक्रारींचे प्राधान्याने निवारण सुरू आहे.',
-              'संबंधित शासकीय अधिकारी व महापालिका विभागाला पाठपुरावा पत्रे पाठवण्यात आली आहेत.',
-              'नागरिकांना त्यांच्या तक्रारींची सद्यस्थिती एसएमएस व व्हॉट्सॲपद्वारे थेट कळवली जाते.',
+              'नागरिकांच्या तक्रारी व कामांचा पाठपुरावा तक्रार निवारण कक्षातून थेट पाहता येतो.',
             ],
             details_en: [
-              'High-priority redressal for water supply, road repairs, streetlight, and drainage issues.',
-              'Formal follow-up requisitions issued to local municipal and administrative officers.',
-              'Citizens receive automated status updates on their registered complaints.',
+              'Track citizen grievances and assigned field follow-ups in Grievance Redressal.',
             ],
           },
           population: {
@@ -794,20 +775,15 @@ export default function AreaOverviewDashboard({ onNavigate, lang = 'mr' }) {
             navLabel_mr: 'गावनिहाय लोकसंख्या पहा →',
             navLabel_en: 'View Village Population →',
             stats: [
-              { label_mr: 'मतदारसंघाची एकूण लोकसंख्या', label_en: 'Total Population', value: (profile.total_population || 345200).toLocaleString('en-IN'), color: '#d97706' },
-              { label_mr: 'एकूण नोंदणीकृत मतदार', label_en: 'Registered Voters', value: (profile.total_voters || 248500).toLocaleString('en-IN'), color: '#2563eb' },
-              { label_mr: 'मतदार-लोकसंख्या प्रमाण %', label_en: 'Voter Ratio', value: '72.0%', color: '#16a34a' },
-              { label_mr: 'स्त्री-पुरुष लिंग गुणोत्तर', label_en: 'Gender Ratio', value: '965 / 1000', color: '#7c3aed' },
+              { label_mr: 'मतदारसंघाची एकूण लोकसंख्या', label_en: 'Total Population', value: (profile.total_population ?? 0).toLocaleString('en-IN'), color: '#d97706' },
+              { label_mr: 'एकूण नोंदणीकृत मतदार', label_en: 'Registered Voters', value: (profile.total_voters ?? 0).toLocaleString('en-IN'), color: '#2563eb' },
+              { label_mr: 'मतदार-लोकसंख्या प्रमाण %', label_en: 'Voter Ratio', value: profile.total_population > 0 ? `${((profile.total_voters / profile.total_population) * 100).toFixed(1)}%` : '-', color: '#16a34a' },
             ],
             details_mr: [
-              'मतदारसंघात सांगली शहर, मिरज ग्रामीण व कुपवाड परिसरातील सर्व गावे व प्रभागांचा समावेश आहे.',
-              '१८ ते २१ वयोगटातील नवीन तरुण मतदारांची विशेष मोहीम राबवून नोंदणी करण्यात आली आहे.',
-              'गावनिहाय लोकसंख्या कक्षामध्ये जाऊन तुम्ही प्रत्येक गावातील लोकसंख्या व मतदार पाहू शकता.',
+              'गाव व प्रभागनिहाय लोकसंख्या आणि मतदारांची आकडेवारी डेटाबेसमधून अद्ययावत केली जाते.',
             ],
             details_en: [
-              'Constituency encompasses Sangli City, Miraj Rural, and Kupwad suburban villages and wards.',
-              'Youth voter registration drive underway for eligible citizens aged 18 to 21.',
-              'Explore the village-wise demographic explorer to inspect any village data individually.',
+              'Population and electoral roll counts are loaded from the constituency database.',
             ],
           },
         };

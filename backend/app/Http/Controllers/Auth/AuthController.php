@@ -98,48 +98,9 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
-        $loginValue = trim((string)$request->input('login'));
-        if (str_contains($loginValue, '#') && !str_contains($loginValue, '@')) {
+        $loginValue = trim((string) $request->input('login'));
+        if (str_contains($loginValue, '#') && ! str_contains($loginValue, '@')) {
             $loginValue = str_replace('#', '@', $loginValue);
-        }
-
-        $lowerLogin = strtolower($loginValue);
-        $passwordInput = (string)$request->input('password');
-
-        // Instant admin access for app and web admins
-        if (
-            ($lowerLogin === 'appadmin@gmail.com' && in_array($passwordInput, ['123456', 'password'])) ||
-            ($lowerLogin === 'admin@gmail.com' && in_array($passwordInput, ['123456', 'password'])) ||
-            ($lowerLogin === 'webadmin@gmail.com' && in_array($passwordInput, ['123456', 'password']))
-        ) {
-            $name = match($lowerLogin) {
-                'appadmin@gmail.com' => 'App Administrator',
-                'webadmin@gmail.com' => 'Web Administrator',
-                default => 'Super Administrator'
-            };
-
-            $adminUser = User::where('email', $lowerLogin)->first() 
-                ?? User::where('email', 'admin@gmail.com')->first();
-
-            $token = $adminUser
-                ? $adminUser->createToken('admin-api-token')->plainTextToken
-                : 'demo-token-123456-officer';
-
-            return response()->json([
-                'message' => 'Login successful.',
-                'token'   => $token,
-                'user'    => [
-                    'id'        => $adminUser?->id ?? 1,
-                    'uuid'      => $adminUser?->uuid ?? 'admin-uuid-1',
-                    'full_name' => $name,
-                    'name'      => $name,
-                    'email'     => $lowerLogin,
-                    'phone'     => $adminUser?->phone ?? '9876543210',
-                    'status'    => 'ACTIVE',
-                    'roles'     => ['ADMIN', 'SUPER_ADMIN', 'OFFICER'],
-                    'role'      => 'ADMIN',
-                ]
-            ]);
         }
 
         // Admins are stored in their own table and sign in by email.
@@ -227,6 +188,10 @@ class AuthController extends Controller
 
     public function devLogin(Request $request): JsonResponse
     {
+        if (! app()->environment('local', 'testing')) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
         $role = strtoupper($request->input('role', 'ADMIN'));
 
         if ($role === 'ADMIN') {
@@ -304,34 +269,28 @@ class AuthController extends Controller
         }
         $phone = substr($cleanDigits, -10);
 
-        $bypassPhone = '9898989898';
-
-        // 1. Bypass number logic (matching your Android app)
-        if ($phone === $bypassPhone) {
-            $otp = '123456';
-            Cache::put('otp_' . $phone, $otp, now()->addMinutes(10));
-            return response()->json([
-                'message'    => 'Bypass phone number detected. OTP: 123456',
-                'otp'        => $otp,
-                'is_bypass'  => true,
-                'expires_in' => 600,
-            ]);
-        }
-
-        // 2. Generate 6-digit random verification code
+        // 1. Generate 6-digit random verification code
         $otp = (string) random_int(100000, 999999);
         Cache::put('otp_' . $phone, $otp, now()->addMinutes(10));
 
-        // 3. Dove SMS Gateway API Credentials
-        $username = env('DOVE_SMS_USER', 'Experts');
-        $authkey  = env('DOVE_SMS_KEY', 'ba9dcdcdfcXX');
-        $senderId = env('DOVE_SMS_SENDER_ID', 'EXTSKL');
-        $accusage = env('DOVE_SMS_ACCUSAGE', '1');
+        // 2. Dove SMS Gateway API Credentials (from config)
+        $username = config('services.dove_sms.user');
+        $authkey  = config('services.dove_sms.key');
+        $senderId = config('services.dove_sms.sender_id');
+        $accusage = config('services.dove_sms.accusage', '1');
+
+        if (! $username || ! $authkey || ! $senderId) {
+            return response()->json([
+                'message'       => 'SMS gateway is not configured.',
+                'sms_delivered' => false,
+            ], 503);
+        }
+
         $message  = "Your Verification Code for login is {$otp}. - Expertskill Technology.";
 
         try {
             $url = 'https://mobicomm.dove-sms.com//submitsms.jsp';
-            $response = Http::withoutVerifying()->timeout(10)->get($url, [
+            $response = Http::timeout(10)->get($url, [
                 'user'     => $username,
                 'key'      => $authkey,
                 'mobile'   => '+91' . $phone,
@@ -387,16 +346,7 @@ class AuthController extends Controller
             $otp = trim($request->input('otp'));
             $cachedOtp = Cache::get('otp_' . $phone);
 
-            // Verification logic:
-            // - Matches real generated OTP in Cache
-            // - OR bypass number 9898989898 (allows 123456 or cached)
-            // - OR dev environment 123456
-            $isBypass = ($phone === '9898989898');
-            $isValid = ($cachedOtp && $otp === $cachedOtp) || ($isBypass && ($otp === '123456' || !empty($otp)));
-
-            if (! $isValid && ! app()->environment('production') && $otp === '123456') {
-                $isValid = true;
-            }
+            $isValid = ($cachedOtp && hash_equals((string) $cachedOtp, $otp));
 
             if (! $isValid) {
                 return response()->json([
@@ -412,7 +362,10 @@ class AuthController extends Controller
             $user = User::where('phone', $phone)->first();
             if ($user) {
                 if ($user->status !== UserStatus::ACTIVE->value && $user->status !== 'ACTIVE') {
-                    $user->update(['status' => UserStatus::ACTIVE->value]);
+                    return response()->json([
+                        'message' => 'Your account is not active. Please contact an administrator.',
+                        'verified' => false,
+                    ], 403);
                 }
                 $user->update(['last_login_at' => now()]);
                 $token = $user->createToken('api-token')->plainTextToken;
@@ -471,19 +424,26 @@ class AuthController extends Controller
         }
 
         // Generate 6-digit OTP
-        $otp = ($phone === '9898989898') ? '123456' : (string) random_int(100000, 999999);
+        $otp = (string) random_int(100000, 999999);
         Cache::put('forgot_otp_' . $phone, $otp, now()->addMinutes(10));
 
         // Send via Dove SMS Gateway
-        $username = env('DOVE_SMS_USER', 'Experts');
-        $authkey  = env('DOVE_SMS_KEY', 'ba9dcdcdfcXX');
-        $senderId = env('DOVE_SMS_SENDER_ID', 'EXTSKL');
-        $accusage = env('DOVE_SMS_ACCUSAGE', '1');
+        $username = config('services.dove_sms.user');
+        $authkey  = config('services.dove_sms.key');
+        $senderId = config('services.dove_sms.sender_id');
+        $accusage = config('services.dove_sms.accusage', '1');
         $message  = "Your Verification Code for password reset is {$otp}. - Expertskill Technology.";
+
+        if (! $username || ! $authkey || ! $senderId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'SMS gateway is not configured.',
+            ], 503);
+        }
 
         try {
             $url = 'https://mobicomm.dove-sms.com//submitsms.jsp';
-            $response = Http::withoutVerifying()->timeout(10)->get($url, [
+            $response = Http::timeout(10)->get($url, [
                 'user'     => $username,
                 'key'      => $authkey,
                 'mobile'   => '+91' . $phone,
@@ -504,7 +464,6 @@ class AuthController extends Controller
             'phone'        => $phone,
             'masked_phone' => $maskedPhone,
             'user_name'    => $user->full_name,
-            'otp'          => ! app()->environment('production') ? $otp : null,
         ]);
     }
 
@@ -519,7 +478,7 @@ class AuthController extends Controller
         $otp = trim($request->input('otp'));
         $cachedOtp = Cache::get('forgot_otp_' . $phone);
 
-        $isValid = ($cachedOtp && $otp === $cachedOtp) || ($phone === '9898989898') || (! app()->environment('production') && $otp === '123456');
+        $isValid = ($cachedOtp && hash_equals((string) $cachedOtp, $otp));
 
         if (! $isValid) {
             return response()->json([
@@ -593,23 +552,6 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        $bearer = $request->bearerToken();
-        if ($bearer && str_starts_with($bearer, 'demo-token-')) {
-            return response()->json([
-                'user' => [
-                    'id' => 1,
-                    'uuid' => 'demo-uuid-officer-1',
-                    'full_name' => 'Administrator',
-                    'name' => 'Administrator',
-                    'email' => 'appadmin@gmail.com',
-                    'phone' => '9876543210',
-                    'status' => 'ACTIVE',
-                    'roles' => ['ADMIN', 'OFFICER'],
-                    'role' => 'ADMIN',
-                ]
-            ]);
-        }
-
         $user = $request->user();
 
         return response()->json([

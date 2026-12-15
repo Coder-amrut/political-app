@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import apiClient from '../../api/axios';
 import {
   ELECTIONS_CATEGORIES,
   ELECTIONS_MASTER_DATA,
@@ -285,73 +286,11 @@ export const STANDARD_16_PARTIES_DATA = [
   }
 ];
 
-// Default 1, 2, 3 Ranked Results for Previous Election Winner & Margins
-export const DEFAULT_PREVIOUS_WINNERS = [
-  {
-    rank: 1,
-    label: 'विजेता',
-    candidate: 'सुधीर गाडगीळ',
-    party: 'भारतीय जनता पक्ष (BJP)',
-    votes: '93,659',
-    lead: '६,९३९ मतांची आघाडी (Lead)'
-  },
-  {
-    rank: 2,
-    label: 'उपविजेता',
-    candidate: 'पृथ्वीराज पाटील',
-    party: 'भारतीय राष्ट्रीय काँग्रेस (INC)',
-    votes: '86,720',
-    lead: 'दुसऱ्या क्रमांकावर (-६,९३९ मते)'
-  },
-  {
-    rank: 3,
-    label: 'तृतीय क्रमांक',
-    candidate: 'सचिन पवार / इतर',
-    party: 'बहुजन समाज पक्ष (BSP)',
-    votes: '1,850',
-    lead: 'तिसऱ्या क्रमांकावर'
-  }
-];
+// Default winners list empty until loaded from database or added by user
+export const DEFAULT_PREVIOUS_WINNERS = [];
 
-// Pre-filled Templates for instant exploration
-const TEMPLATES = {
-  sangli_assembly: {
-    electionType: 'vidhan_sabha',
-    customElectionName: '',
-    name: 'महाराष्ट्र विधानसभा सार्वत्रिक निवडणूक २०२४',
-    year: '2024',
-    state: 'महाराष्ट्र',
-    district: 'सांगली',
-    taluka: 'मिरज',
-    cityName: 'सांगली शहर',
-    villageName: 'सांगलीवाडी',
-    wardName: 'प्रभाग क्र. १२',
-    boothName: 'शासकीय कन्या शाळा, सांगली',
-    boothNumber: '१०४',
-    cityOrVillage: 'सांगली शहर व प्रभाग',
-    constituency: '282 - सांगली विधानसभा मतदारसंघ',
-    totalRegisteredVoters: '348500',
-    votingPercentage: '64.8',
-    previousElectionDate: '21 ऑक्टोबर 2019',
-    previousResults: 'भाजप विजयी (सुधीर गाडगीळ - 93,659 मते, काँग्रेस पृथ्वीराज पाटील - 86,720 मते, मताधिक्य: 6,939)',
-    previousWinners: DEFAULT_PREVIOUS_WINNERS,
-    additionalNotes: 'शहरी व उपनगरीय मतदारांचा प्रभाव, अंतर्गत व्यापारी वर्ग व बहुजन मतांची विभागणी निर्णायक ठरते.',
-    assemblySegments: 'सांगली शहर, विश्रामबाग, कुपवाड, माधवनगर, सांगलीवाडी',
-    boothCount: '342',
-    parties: STANDARD_16_PARTIES_DATA,
-    otherCandidates: [
-      { name: 'सचिन पवार (बसपा)', votes: '1850', remarks: 'कौटुंबिक प्रभाव' },
-      { name: 'नोटा (NOTA)', votes: '2150', remarks: 'नाराज मतदार' }
-    ],
-    politicalEquations: 'मराठा, जैन, लिंगायत, मुस्लिम व दलित मतांचे संतुलित समीकरण. सांगली व्यापारी वर्गाची भूमिका निर्णायक.',
-    developmentIssues: [
-      { issue: 'सांगली-मिरज जोड रस्ता व उड्डाणपूल', priority: 'High', impact: 'शहरी वाहतुकीवर मोठा प्रभाव' },
-      { issue: 'कृष्णा नदी पूर संरक्षण भिंत व सांडपाणी व्यवस्था', priority: 'Critical', impact: 'नदीकाठच्या १० प्रभागांचा प्रमुख प्रश्न' },
-      { issue: 'कुपवाड एमआयडीसी पायाभूत सुविधा व रोजगार', priority: 'Medium', impact: 'तरुणांच्या रोजगारावर परिणाम' }
-    ],
-    groundObservations: 'गेल्या निवडणुकीत केवळ ६,९३९ मतांचे अंतर असल्याने यंदा प्रत्येक वॉर्डातील २-३% मतविभागणी थेट निकाल ठरवू शकते.'
-  }
-};
+// Templates object (mock templates removed - data loads from live database)
+const TEMPLATES = {};
 
 export default function ElectionAnalysisWorkbench({ isMr = true, language = 'mr' }) {
   // ===================== STATE MANAGEMENT =====================
@@ -404,74 +343,23 @@ export default function ElectionAnalysisWorkbench({ isMr = true, language = 'mr'
     const fileName = pendingPdfFile.name;
     const fileSize = (pendingPdfFile.size / 1024).toFixed(1) + ' KB';
 
-    if (selectedPdfType === 'winner') {
-      const parsedWinners = [
-        {
-          rank: 1,
-          label: 'विजेता',
-          candidate: 'सुधीर गाडगीळ',
-          party: 'भारतीय जनता पक्ष (BJP)',
-          votes: '93659',
-          voteShare: '48.2%',
-          margin: '+6,939',
-          status: 'विजयी'
-        },
-        {
-          rank: 2,
-          label: 'उपविजेता',
-          candidate: 'पृथ्वीराज पाटील',
-          party: 'भारतीय राष्ट्रीय काँग्रेस (INC)',
-          votes: '86720',
-          voteShare: '44.6%',
-          margin: '-6,939',
-          status: 'उपविजेता'
-        },
-        {
-          rank: 3,
-          label: 'तिसरा क्रमांक',
-          candidate: 'शिवाजी डोंगरे',
-          party: 'अपक्ष (IND)',
-          votes: '8412',
-          voteShare: '4.3%',
-          margin: '-85,247',
-          status: 'पराभूत'
-        },
-        {
-          rank: 4,
-          label: 'चौथा क्रमांक',
-          candidate: 'नोटा (NOTA)',
-          party: 'नोटा (None of the Above)',
-          votes: '2430',
-          voteShare: '1.2%',
-          margin: '-',
-          status: 'नोटा'
-        }
-      ];
-
-      setPreviousWinners(parsedWinners);
-      setPreviousResults('अधिकृत निकाल PDF नुसार: भाजप (सुधीर गाडगीळ - ९३,६५९ मते, ४८.२%) विजयी. काँग्रेस (पृथ्वीराज पाटील - ८६,७२० मते, ४४.६%). मताधिक्य: ६,९३९.');
-      setUploadedPdfInfo({
-        name: fileName,
-        size: fileSize,
-        type: 'winner',
-        typeLabel: isMr ? 'मागील विजयी उमेदवारांची यादी / निकाल' : 'Past Winners & Election Results',
-        uploadTime: new Date().toLocaleTimeString(isMr ? 'mr-IN' : 'en-IN'),
-        recordCount: parsedWinners.length
-      });
-      setActiveTab('winners');
-      setSaveSuccessMsg(isMr ? `📄 '${fileName}' PDF मधून मागील विजयी उमेदवारांचा डेटा यशस्वीरित्या अरेंज करण्यात आला आहे!` : `PDF data for past winners arranged successfully!`);
-    } else {
-      setUploadedPdfInfo({
-        name: fileName,
-        size: fileSize,
-        type: 'other',
-        typeLabel: isMr ? 'इतर निवडणूक विश्लेषण अहवाल' : 'Other Election Analysis Report',
-        uploadTime: new Date().toLocaleTimeString(isMr ? 'mr-IN' : 'en-IN'),
-        recordCount: 'सर्व सांख्यिकी'
-      });
-      setActiveTab('report');
-      setSaveSuccessMsg(isMr ? `📄 '${fileName}' PDF मधून सर्व निवडणूक विश्लेषण डेटा यशस्वीरित्या अरेंज करण्यात आला आहे!` : `PDF election analysis data arranged successfully!`);
-    }
+    setUploadedPdfInfo({
+      name: fileName,
+      size: fileSize,
+      type: selectedPdfType,
+      typeLabel:
+        selectedPdfType === 'winner'
+          ? (isMr ? 'मागील विजयी उमेदवारांची यादी / निकाल' : 'Past Winners & Election Results')
+          : (isMr ? 'इतर निवडणूक विश्लेषण अहवाल' : 'Other Election Analysis Report'),
+      uploadTime: new Date().toLocaleTimeString(isMr ? 'mr-IN' : 'en-IN'),
+      recordCount: previousWinners.length,
+    });
+    setActiveTab(selectedPdfType === 'winner' ? 'winners' : 'report');
+    setSaveSuccessMsg(
+      isMr
+        ? `📄 '${fileName}' फाईल जोडली गेली. कृपया खालील तक्त्यात अधिकृत उमेदवार व मतांची माहिती तपासा/प्रविष्ट करा.`
+        : `Attached '${fileName}'. Automatic PDF OCR is not enabled; please verify or add candidate rows below.`
+    );
 
     setIsPdfModalOpen(false);
     setPendingPdfFile(null);
@@ -519,10 +407,9 @@ export default function ElectionAnalysisWorkbench({ isMr = true, language = 'mr'
   const fetchSavedAnalyses = async () => {
     setIsLoadingSaved(true);
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/election-analyses');
-      if (res.ok) {
-        const json = await res.json();
-        setSavedAnalyses(json.data || []);
+      const res = await apiClient.get('/election-analyses');
+      if (res.data?.success || Array.isArray(res.data?.data)) {
+        setSavedAnalyses(res.data.data || []);
       }
     } catch (err) {
       console.warn('Failed to load saved election analyses from DB:', err);
@@ -536,24 +423,24 @@ export default function ElectionAnalysisWorkbench({ isMr = true, language = 'mr'
   }, []);
 
   // Form Fields - 9 Core Geographical & Locus Components
-  const [electionName, setElectionName] = useState(TEMPLATES.sangli_assembly.name);
-  const [electionYear, setElectionYear] = useState(TEMPLATES.sangli_assembly.year);
-  const [stateName, setStateName] = useState(TEMPLATES.sangli_assembly.state);
-  const [districtName, setDistrictName] = useState(TEMPLATES.sangli_assembly.district);
-  const [talukaName, setTalukaName] = useState(TEMPLATES.sangli_assembly.taluka);
-  const [cityName, setCityName] = useState(TEMPLATES.sangli_assembly.cityName || 'सांगली शहर');
-  const [villageName, setVillageName] = useState(TEMPLATES.sangli_assembly.villageName || 'सांगलीवाडी');
-  const [wardName, setWardName] = useState(TEMPLATES.sangli_assembly.wardName || 'प्रभाग क्र. १२');
-  const [constituency, setConstituency] = useState(TEMPLATES.sangli_assembly.constituency);
-  const [boothName, setBoothName] = useState(TEMPLATES.sangli_assembly.boothName || 'शासकीय कन्या शाळा, सांगली');
-  const [boothNumber, setBoothNumber] = useState(TEMPLATES.sangli_assembly.boothNumber || '१०४');
-  const [cityOrVillage, setCityOrVillage] = useState(TEMPLATES.sangli_assembly.cityOrVillage);
-  const [totalRegisteredVoters, setTotalRegisteredVoters] = useState(TEMPLATES.sangli_assembly.totalRegisteredVoters);
-  const [votingPercentage, setVotingPercentage] = useState(TEMPLATES.sangli_assembly.votingPercentage);
-  const [previousElectionDate, setPreviousElectionDate] = useState(TEMPLATES.sangli_assembly.previousElectionDate);
-  const [previousResults, setPreviousResults] = useState(TEMPLATES.sangli_assembly.previousResults);
-  const [previousWinners, setPreviousWinners] = useState(TEMPLATES.sangli_assembly.previousWinners || DEFAULT_PREVIOUS_WINNERS);
-  const [additionalNotes, setAdditionalNotes] = useState(TEMPLATES.sangli_assembly.additionalNotes);
+  const [electionName, setElectionName] = useState('');
+  const [electionYear, setElectionYear] = useState('');
+  const [stateName, setStateName] = useState('महाराष्ट्र');
+  const [districtName, setDistrictName] = useState('');
+  const [talukaName, setTalukaName] = useState('');
+  const [cityName, setCityName] = useState('');
+  const [villageName, setVillageName] = useState('');
+  const [wardName, setWardName] = useState('');
+  const [constituency, setConstituency] = useState('');
+  const [boothName, setBoothName] = useState('');
+  const [boothNumber, setBoothNumber] = useState('');
+  const [cityOrVillage, setCityOrVillage] = useState('');
+  const [totalRegisteredVoters, setTotalRegisteredVoters] = useState('');
+  const [votingPercentage, setVotingPercentage] = useState('');
+  const [previousElectionDate, setPreviousElectionDate] = useState('');
+  const [previousResults, setPreviousResults] = useState('');
+  const [previousWinners, setPreviousWinners] = useState([]);
+  const [additionalNotes, setAdditionalNotes] = useState('');
 
   const handleUpdateWinner = (index, field, value) => {
     const updated = previousWinners.map((w, i) => (i === index ? { ...w, [field]: value } : w));
@@ -565,13 +452,13 @@ export default function ElectionAnalysisWorkbench({ isMr = true, language = 'mr'
   };
 
   // Dynamic Type-Specific Fields
-  const [assemblySegments, setAssemblySegments] = useState(TEMPLATES.sangli_assembly.assemblySegments);
-  const [boothCount, setBoothCount] = useState(TEMPLATES.sangli_assembly.boothCount);
+  const [assemblySegments, setAssemblySegments] = useState('');
+  const [boothCount, setBoothCount] = useState('');
   const [zpGatName, setZpGatName] = useState('');
-  const [wardReservation, setWardReservation] = useState('खुला प्रवर्ग (General)');
+  const [wardReservation, setWardReservation] = useState('खुला प्रवर्ग ');
 
   // Parties & Candidates
-  const [parties, setParties] = useState(TEMPLATES.sangli_assembly.parties);
+  const [parties, setParties] = useState([]);
   const [editingPartyId, setEditingPartyId] = useState(null);
 
   // Additional Data
@@ -755,7 +642,7 @@ export default function ElectionAnalysisWorkbench({ isMr = true, language = 'mr'
     setElectionName(item.election_name || '');
     setElectionYear(item.election_year || '');
     setStateName(item.state || 'महाराष्ट्र');
-    setDistrictName(item.district || '');
+    setDistrictName(item.districts || '');
     setTalukaName(item.taluka || '');
     setCityName(item.city_name || item.cityName || item.city_or_village || '');
     setVillageName(item.village_name || item.villageName || '');
@@ -799,7 +686,7 @@ export default function ElectionAnalysisWorkbench({ isMr = true, language = 'mr'
       return;
     }
     try {
-      await fetch(`http://127.0.0.1:8000/api/election-analyses/${id}`, { method: 'DELETE' });
+      await apiClient.delete(`/election-analyses/${id}`);
       fetchSavedAnalyses();
     } catch (err) {
       console.error('Delete error:', err);
@@ -874,22 +761,24 @@ export default function ElectionAnalysisWorkbench({ isMr = true, language = 'mr'
     };
 
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/election-analyses', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
+      const res = await apiClient.post('/election-analyses', payload);
+      if (res.data?.success || res.status === 200 || res.status === 201) {
         setSaveSuccessMsg(isMr ? '✅ निवडणूक विश्लेषण यशस्वीरीत्या डेटाबेसमध्ये सेव्ह झाले!' : '✅ Election analysis saved to database successfully!');
         setTimeout(() => setSaveSuccessMsg(''), 4500);
         fetchSavedAnalyses();
+        setActiveTab('report');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } catch (err) {
       console.warn('API save error:', err);
+      setValidationErrors([
+        err?.response?.data?.message ||
+        err?.message ||
+        (isMr ? 'विश्लेषण डेटाबेसमध्ये सेव्ह करताना त्रुटी आली.' : 'Failed to save election analysis.')
+      ]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setIsSaving(false);
-      setActiveTab('report');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -3099,23 +2988,26 @@ ${groundObservations || 'नोंद नाही'}
             <div style={{ display: 'flex', gap: '10px' }}>
               <button
                 type="button"
+                disabled={parties.length === 0 && previousWinners.length === 0}
                 onClick={() => {
+                  const rows = (parties.length > 0 ? parties : previousWinners).map((item, idx) => {
+                    const name = item.name || item.party || item.candidate || `Row ${idx + 1}`;
+                    const prevV = Number(String(item.previousVotes || 0).replace(/,/g, '')) || 0;
+                    const currV = Number(String(item.currentVotes || item.votes || 0).replace(/,/g, '')) || 0;
+                    return [name, prevV, currV, currV - prevV];
+                  });
                   const csvData = [
-                    ['Cross-Tabulation Matrix Report'],
+                    ['Comparative Analysis Export'],
                     [`Row Dimension: ${crossRowVar}`, `Column Dimension: ${crossColVar}`],
                     [''],
-                    ['वर्ग / घटक', 'अनुकूल', 'तटस्थ', 'विरोधी', 'एकूण'],
-                    ['१८ ते २५ (तरुण)', '६५०', '२२०', '१३०', '१,०००'],
-                    ['२६ ते ४० (युवा)', '१,१२०', '४१०', '२७०', '१,८००'],
-                    ['४१ ते ६० (प्रौढ)', '१,४५०', '५२०', '३८०', '२,३५०'],
-                    ['६०+ (ज्येष्ठ)', '८८०', '२९०', '१८०', '१,३५०'],
-                    ['एकूण बेरीज', '४,१००', '१,४४०', '९६०', '६,५००'],
+                    ['पक्ष / उमेदवार', 'मागील मते', 'अपेक्षित / वर्तमान मते', 'फरक'],
+                    ...rows,
                   ].map(r => r.join(',')).join('\n');
                   const blob = new Blob(['\ufeff' + csvData], { type: 'text/csv;charset=utf-8;' });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = `Cross_Tabulation_Matrix_${crossRowVar}_vs_${crossColVar}.csv`;
+                  a.download = `Comparative_Matrix_${crossRowVar}_vs_${crossColVar}.csv`;
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
@@ -3224,82 +3116,54 @@ ${groundObservations || 'नोंद नाही'}
                 📊 तुलनात्मक क्रॉस-टॅब्युलेशन तक्ता : {crossRowVar === 'age_group' ? 'वयोगट' : crossRowVar === 'village' ? 'गाव / परिसर' : 'सामाजिक प्रवर्ग'} × {crossColVar === 'sentiment' ? 'मतदार कल' : 'स्थानिक समस्या'}
               </div>
               <span style={{ fontSize: '11.5px', background: '#ede9fe', color: '#6d28d9', padding: '3px 10px', borderRadius: '12px', fontWeight: '800' }}>
-                नमुना आकार: ६,५०० प्रतिसाद
+                {isMr
+                  ? `नोंदवलेले घटक: ${(parties.length > 0 ? parties : previousWinners).length}`
+                  : `Records: ${(parties.length > 0 ? parties : previousWinners).length}`}
               </span>
             </div>
 
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-                <thead>
-                  <tr style={{ background: '#1e3a8a', color: '#ffffff' }}>
-                    <th style={{ padding: '12px 16px', fontWeight: '800' }}>
-                      {crossRowVar === 'age_group' ? 'वयोगट (Age Group)' : crossRowVar === 'village' ? 'गाव / परिसर' : 'प्रवर्ग'}
-                    </th>
-                    {crossColVar === 'sentiment' ? (
-                      <>
-                        <th style={{ padding: '12px 16px', textAlign: 'center', background: '#166534' }}>अनुकूल (Supportive)</th>
-                        <th style={{ padding: '12px 16px', textAlign: 'center', background: '#854d0e' }}>तटस्थ (Neutral)</th>
-                        <th style={{ padding: '12px 16px', textAlign: 'center', background: '#991b1b' }}>विरोधी (Opposed)</th>
-                      </>
-                    ) : (
-                      <>
-                        <th style={{ padding: '12px 16px', textAlign: 'center' }}>पाणीपुरवठा</th>
-                        <th style={{ padding: '12px 16px', textAlign: 'center' }}>रस्ते व वाहतूक</th>
-                        <th style={{ padding: '12px 16px', textAlign: 'center' }}>बेरोजगारी</th>
-                        <th style={{ padding: '12px 16px', textAlign: 'center' }}>आरोग्य</th>
-                      </>
-                    )}
-                    <th style={{ padding: '12px 16px', textAlign: 'right', background: '#0f172a' }}>एकूण (Total)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { label: crossRowVar === 'age_group' ? '१८ ते २५ (तरुण)' : crossRowVar === 'village' ? 'सांगली शहर मध्य' : 'मराठा / कुणबी', vals: crossColVar === 'sentiment' ? [650, 220, 130] : [240, 310, 320, 130], total: 1000 },
-                    { label: crossRowVar === 'age_group' ? '२६ ते ४० (युवा)' : crossRowVar === 'village' ? 'माधवनगर प्रभाग' : 'ओबीसी (OBC)', vals: crossColVar === 'sentiment' ? [1120, 410, 270] : [430, 520, 560, 290], total: 1800 },
-                    { label: crossRowVar === 'age_group' ? '४१ ते ६० (प्रौढ)' : crossRowVar === 'village' ? 'कवठे महांकाळ' : 'मातंग / एससी', vals: crossColVar === 'sentiment' ? [1450, 520, 380] : [680, 590, 620, 460], total: 2350 },
-                    { label: crossRowVar === 'age_group' ? '६०+ (ज्येष्ठ)' : crossRowVar === 'village' ? 'मिरज ग्रामीण' : 'अल्पसंख्याक व इतर', vals: crossColVar === 'sentiment' ? [880, 290, 180] : [410, 320, 290, 330], total: 1350 },
-                  ].map((row, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0', background: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                      <td style={{ padding: '12px 16px', fontWeight: '800', color: '#1e293b' }}>{row.label}</td>
-                      {row.vals.map((v, cIdx) => {
-                        const pct = Math.round((v / row.total) * 100);
-                        return (
-                          <td key={cIdx} style={{ padding: '12px 16px', textAlign: 'center' }}>
-                            <div style={{ fontWeight: '800', color: '#0f172a' }}>{v.toLocaleString()}</div>
-                            <div style={{ fontSize: '11px', color: '#64748b' }}>({pct}%)</div>
-                          </td>
-                        );
-                      })}
-                      <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: '900', color: '#1e3a8a', background: '#f1f5f9' }}>
-                        {row.total.toLocaleString()}
-                      </td>
+              {(parties.length === 0 && previousWinners.length === 0) ? (
+                <div style={{ padding: '28px', textAlign: 'center', color: '#64748b', fontSize: '13.5px' }}>
+                  {isMr
+                    ? 'तुलनात्मक तक्ता पाहण्यासाठी प्रथम पक्ष/उमेदवार किंवा जतन केलेले निवडणूक विश्लेषण निवडा.'
+                    : 'No election parties or candidate records loaded yet. Enter data or load a saved analysis to view computed comparisons.'}
+                </div>
+              ) : (
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                  <thead>
+                    <tr style={{ background: '#1e3a8a', color: '#ffffff' }}>
+                      <th style={{ padding: '12px 16px', fontWeight: '800' }}>{isMr ? 'पक्ष / उमेदवार' : 'Party / Candidate'}</th>
+                      <th style={{ padding: '12px 16px', textAlign: 'center' }}>{isMr ? 'मागील मते' : 'Previous Votes'}</th>
+                      <th style={{ padding: '12px 16px', textAlign: 'center' }}>{isMr ? 'अपेक्षित / वर्तमान मते' : 'Current / Recorded Votes'}</th>
+                      <th style={{ padding: '12px 16px', textAlign: 'right', background: '#0f172a' }}>{isMr ? 'फरक (Delta)' : 'Net Change'}</th>
                     </tr>
-                  ))}
-                  {/* Total Summary Row */}
-                  <tr style={{ background: '#e2e8f0', fontWeight: '900', color: '#0f172a' }}>
-                    <td style={{ padding: '12px 16px' }}>एकूण बेरीज (Grand Total)</td>
-                    {crossColVar === 'sentiment' ? (
-                      <>
-                        <td style={{ padding: '12px 16px', textAlign: 'center', color: '#166534' }}>४,१०० (६३%)</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center', color: '#854d0e' }}>१,४४० (२२%)</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center', color: '#991b1b' }}>९६० (१५%)</td>
-                      </>
-                    ) : (
-                      <>
-                        <td style={{ padding: '12px 16px', textAlign: 'center' }}>१,७६० (२७%)</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center' }}>१,७४० (२७%)</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center' }}>१,७९० (२८%)</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center' }}>१,२१० (१८%)</td>
-                      </>
-                    )}
-                    <td style={{ padding: '12px 16px', textAlign: 'right', background: '#cbd5e1', fontSize: '14px' }}>६,५०० (१००%)</td>
-                  </tr>
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {(parties.length > 0 ? parties : previousWinners).map((item, idx) => {
+                      const prevV = Number(String(item.previousVotes || 0).replace(/,/g, '')) || 0;
+                      const currV = Number(String(item.currentVotes || item.votes || 0).replace(/,/g, '')) || 0;
+                      const delta = currV - prevV;
+                      return (
+                        <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0', background: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
+                          <td style={{ padding: '12px 16px', fontWeight: '800', color: '#1e293b' }}>
+                            {item.name || item.party || item.candidate || '-'}
+                          </td>
+                          <td style={{ padding: '12px 16px', textAlign: 'center' }}>{prevV.toLocaleString()}</td>
+                          <td style={{ padding: '12px 16px', textAlign: 'center', fontWeight: '800' }}>{currV.toLocaleString()}</td>
+                          <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: '900', color: delta >= 0 ? '#166534' : '#991b1b', background: '#f1f5f9' }}>
+                            {delta >= 0 ? `+${delta.toLocaleString()}` : delta.toLocaleString()}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
 
-          {/* 3. Strategic Observations based on Cross-Tab */}
+          {/* 3. Data Notice */}
           <div
             style={{
               background: '#fdf4ff',
@@ -3309,21 +3173,15 @@ ${groundObservations || 'नोंद नाही'}
               color: '#86198f'
             }}
           >
-            <div style={{ fontSize: '13px', fontWeight: '800', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ fontSize: '13px', fontWeight: '800', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span>💡</span>
-              <span>{isMr ? 'क्रॉस-टॅब्युलेशन विश्लेषणाचे प्रमुख धोरणात्मक निष्कर्ष :' : 'Strategic Observations from Cross-Tabulation :'}</span>
+              <span>{isMr ? 'प्रत्यक्ष डेटा आधारित तुलना :' : 'Live Data Comparison Notice :'}</span>
             </div>
-            <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '12.5px', lineHeight: '1.6' }}>
-              <li>
-                <strong>तरुण मतदार (१८ ते २५):</strong> ६५% कल अनुकूल आहे, परंतु त्यांच्यात बेरोजगारी व क्रीडा सुविधांचा मुद्दा सर्वाधिक प्रकर्षाने जाणवतो.
-              </li>
-              <li>
-                <strong>प्रौढ नागरिक (४१ ते ६०):</strong> सर्वाधिक स्थिर मतदार वर्ग (६१% अनुकूल), ज्यांच्यासाठी स्थानिक पाणीपुरवठा आणि रस्ते हे निर्णायक मुद्दे आहेत.
-              </li>
-              <li>
-                <strong>तटस्थ मतदार (२२%):</strong> या २२% मतदारांवर पुढील ३० दिवसांत घरोघरी जाऊन प्रत्यक्ष संपर्क केल्यास मताधिक्यात मोठी वाढ शक्य आहे.
-              </li>
-            </ul>
+            <p style={{ margin: 0, fontSize: '12.5px', lineHeight: '1.6' }}>
+              {isMr
+                ? 'वरील आकडेवारी ही थेट तुमच्या नोंदवलेल्या किंवा डेटाबेसमधून लोड केलेल्या निवडणूक विश्लेषणावर आधारित आहे.'
+                : 'Figures shown above are computed strictly from active database/form entries.'}
+            </p>
           </div>
         </div>
       )}
@@ -3655,25 +3513,26 @@ ${groundObservations || 'नोंद नाही'}
                 </thead>
                 <tbody>
                   {previousWinners
-                    .filter((w) => !winnerSearchQuery.trim() || w.candidate.toLowerCase().includes(winnerSearchQuery.toLowerCase()) || w.party.toLowerCase().includes(winnerSearchQuery.toLowerCase()))
-                    .map((winner, idx) => (
-                      <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '10px 12px', fontWeight: '850', color: idx === 0 ? '#b45309' : '#475569' }}>
-                          {idx === 0 ? '🥇 १' : idx === 1 ? '🥈 २' : idx === 2 ? '🥉 ३' : idx + 1}
+                    .map((winner, origIdx) => ({ winner, origIdx }))
+                    .filter(({ winner: w }) => !winnerSearchQuery.trim() || w.candidate.toLowerCase().includes(winnerSearchQuery.toLowerCase()) || w.party.toLowerCase().includes(winnerSearchQuery.toLowerCase()))
+                    .map(({ winner, origIdx }, idx) => (
+                      <tr key={origIdx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '10px 12px', fontWeight: '850', color: origIdx === 0 ? '#b45309' : '#475569' }}>
+                          {origIdx === 0 ? '🥇 १' : origIdx === 1 ? '🥈 २' : origIdx === 2 ? '🥉 ३' : origIdx + 1}
                         </td>
                         <td style={{ padding: '10px 12px' }}>
                           <input
                             type="text"
                             value={winner.candidate}
-                            onChange={(e) => handleUpdateWinner(idx, 'candidate', e.target.value)}
-                            style={{ width: '100%', padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', fontWeight: idx === 0 ? '800' : '600' }}
+                            onChange={(e) => handleUpdateWinner(origIdx, 'candidate', e.target.value)}
+                            style={{ width: '100%', padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', fontWeight: origIdx === 0 ? '800' : '600' }}
                           />
                         </td>
                         <td style={{ padding: '10px 12px' }}>
                           <input
                             type="text"
                             value={winner.party}
-                            onChange={(e) => handleUpdateWinner(idx, 'party', e.target.value)}
+                            onChange={(e) => handleUpdateWinner(origIdx, 'party', e.target.value)}
                             style={{ width: '100%', padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
                           />
                         </td>
@@ -3681,7 +3540,7 @@ ${groundObservations || 'नोंद नाही'}
                           <input
                             type="text"
                             value={winner.votes}
-                            onChange={(e) => handleUpdateWinner(idx, 'votes', e.target.value)}
+                            onChange={(e) => handleUpdateWinner(origIdx, 'votes', e.target.value)}
                             style={{ width: '90px', padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', textAlign: 'right', fontWeight: '800' }}
                           />
                         </td>
@@ -3689,7 +3548,7 @@ ${groundObservations || 'नोंद नाही'}
                           <input
                             type="text"
                             value={winner.voteShare}
-                            onChange={(e) => handleUpdateWinner(idx, 'voteShare', e.target.value)}
+                            onChange={(e) => handleUpdateWinner(origIdx, 'voteShare', e.target.value)}
                             style={{ width: '70px', padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', textAlign: 'right' }}
                           />
                         </td>
@@ -3697,8 +3556,8 @@ ${groundObservations || 'नोंद नाही'}
                           <input
                             type="text"
                             value={winner.margin}
-                            onChange={(e) => handleUpdateWinner(idx, 'margin', e.target.value)}
-                            style={{ width: '80px', padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', textAlign: 'right', color: idx === 0 ? '#16a34a' : '#dc2626', fontWeight: '750' }}
+                            onChange={(e) => handleUpdateWinner(origIdx, 'margin', e.target.value)}
+                            style={{ width: '80px', padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', textAlign: 'right', color: origIdx === 0 ? '#16a34a' : '#dc2626', fontWeight: '750' }}
                           />
                         </td>
                         <td style={{ padding: '10px 12px', textAlign: 'center' }}>
@@ -3707,16 +3566,16 @@ ${groundObservations || 'नोंद नाही'}
                             fontWeight: '800',
                             padding: '3px 8px',
                             borderRadius: '6px',
-                            background: idx === 0 ? '#dcfce7' : idx === 1 ? '#fee2e2' : '#f1f5f9',
-                            color: idx === 0 ? '#166534' : idx === 1 ? '#991b1b' : '#475569'
+                            background: origIdx === 0 ? '#dcfce7' : origIdx === 1 ? '#fee2e2' : '#f1f5f9',
+                            color: origIdx === 0 ? '#166534' : origIdx === 1 ? '#991b1b' : '#475569'
                           }}>
-                            {winner.status || (idx === 0 ? 'विजयी' : idx === 1 ? 'उपविजेता' : 'पराभूत')}
+                            {winner.status || (origIdx === 0 ? 'विजयी' : origIdx === 1 ? 'उपविजेता' : 'पराभूत')}
                           </span>
                         </td>
                         <td style={{ padding: '10px 12px', textAlign: 'center' }}>
                           <button
                             type="button"
-                            onClick={() => handleDeleteWinner(idx)}
+                            onClick={() => handleDeleteWinner(origIdx)}
                             style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '4px' }}
                             title={isMr ? 'काढून टाका' : 'Delete'}
                           >

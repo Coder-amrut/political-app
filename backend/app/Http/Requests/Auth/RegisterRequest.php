@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Enums\RoleName;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
@@ -23,7 +24,7 @@ class RegisterRequest extends FormRequest
             'pan_number'            => ['nullable', 'string', 'max:20'],
             'password'              => ['required', 'confirmed', Password::min(6)],
             'password_confirmation' => ['required'],
-            'role'                  => ['nullable', 'string'],
+            'role'                  => ['nullable', 'string', Rule::in([RoleName::WORKER->value, RoleName::OFFICER->value])],
         ];
     }
 

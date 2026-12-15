@@ -84,7 +84,7 @@ class UserController extends Controller
 
     public function updateRole(Request $request, int $id): JsonResponse
     {
-        $user = User::findOrFail($id);
+        $user = User::with('roles')->findOrFail($id);
         $roleNames = (array) ($request->input('roles') ?: [$request->input('role')]);
         $roleNames = array_filter($roleNames);
 
@@ -97,8 +97,27 @@ class UserController extends Controller
             return response()->json(['message' => 'निवडलेली भूमिका अस्तित्वात नाही.'], 422);
         }
 
+        $currentAdmin = $request->user();
+        $newRoleNames = $roles->pluck('name')->toArray();
+        if ($currentAdmin && (int) $currentAdmin->id === (int) $id && ! in_array('ADMIN', $newRoleNames, true)) {
+            return response()->json(['message' => 'तुम्ही स्वतःची ADMIN भूमिका काढू शकत नाही.'], 422);
+        }
+
+        $oldRoles = $user->roles->pluck('name')->toArray();
         $user->roles()->sync($roles->pluck('id')->toArray());
         $user->load('roles');
+
+        if ($currentAdmin) {
+            AuditService::log(
+                action:     'USER_ROLE_UPDATED',
+                userId:     $currentAdmin->id,
+                entityType: 'users',
+                entityId:   (string) $user->id,
+                oldData:    ['roles' => $oldRoles],
+                newData:    ['roles' => $user->roles->pluck('name')->toArray()],
+                request:    $request,
+            );
+        }
 
         return response()->json([
             'status'  => 'success',
@@ -120,8 +139,26 @@ class UserController extends Controller
             return response()->json(['message' => 'अवैध स्थिती मूल्य.'], 422);
         }
 
+        $currentAdmin = $request->user();
+        if ($currentAdmin && (int) $currentAdmin->id === (int) $id && $status !== 'ACTIVE') {
+            return response()->json(['message' => 'तुम्ही स्वतःचे खाते निष्क्रिय किंवा निलंबित करू शकत नाही.'], 422);
+        }
+
+        $oldStatus = $user->status;
         $user->update(['status' => $status]);
         $user->load('roles');
+
+        if ($currentAdmin) {
+            AuditService::log(
+                action:     'USER_STATUS_UPDATED',
+                userId:     $currentAdmin->id,
+                entityType: 'users',
+                entityId:   (string) $user->id,
+                oldData:    ['status' => $oldStatus],
+                newData:    ['status' => $status],
+                request:    $request,
+            );
+        }
 
         $statusMsg = $status === 'SUSPENDED' 
             ? "वापरकर्ता '{$user->full_name}' यशस्वीरीत्या ब्लॉक / निलंबित करण्यात आला." 
@@ -153,6 +190,18 @@ class UserController extends Controller
             'password_hash' => Hash::make($newPassword),
         ]);
 
+        if ($currentAdmin = $request->user()) {
+            AuditService::log(
+                action:     'USER_PASSWORD_RESET',
+                userId:     $currentAdmin->id,
+                entityType: 'users',
+                entityId:   (string) $user->id,
+                oldData:    null,
+                newData:    ['reset_by_admin' => true],
+                request:    $request,
+            );
+        }
+
         return response()->json([
             'status'  => 'success',
             'message' => "वापरकर्ता {$user->full_name} चा पासवर्ड यशस्वीरीत्या बदलण्यात आला.",
@@ -172,8 +221,21 @@ class UserController extends Controller
 
         $user = User::findOrFail($id);
         $userName = $user->full_name;
+        $userId = (string) $user->id;
         $user->roles()->detach();
         $user->delete();
+
+        if ($currentAdmin) {
+            AuditService::log(
+                action:     'USER_DELETED',
+                userId:     $currentAdmin->id,
+                entityType: 'users',
+                entityId:   $userId,
+                oldData:    ['full_name' => $userName],
+                newData:    null,
+                request:    $request,
+            );
+        }
 
         return response()->json([
             'status'  => 'success',

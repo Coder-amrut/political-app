@@ -1026,10 +1026,6 @@ class NetaDashboardController extends Controller
 
         $booths = $query->orderBy('id', 'asc')->get();
 
-        if ($booths->isEmpty()) {
-            $booths = DB::table('neta_booth_progress')->orderBy('id', 'asc')->get();
-        }
-
         // Ensure every booth has a valid ward_mr
         $booths->transform(function ($b) {
             if (empty($b->ward_mr)) {
@@ -2242,21 +2238,12 @@ class NetaDashboardController extends Controller
             'new_password' => 'required|string|min:6',
         ]);
 
-        $userId = $request->user_id;
-        $user = null;
-        if ($userId) {
-            $user = DB::table('users')->where('id', $userId)->first();
+        $authUser = $request->user() ?: auth('sanctum')->user();
+        if (!$authUser) {
+            return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
         }
-        if (!$user && auth('sanctum')->check()) {
-            $user = auth('sanctum')->user();
-        }
-        if (!$user) {
-            $user = DB::table('users')
-                ->where('full_name', 'like', '%मकरंद%')
-                ->orWhere('full_name', 'like', '%Makrand%')
-                ->orWhere('email', 'like', '%officer%')
-                ->first() ?: DB::table('users')->orderBy('id', 'asc')->first();
-        }
+
+        $user = DB::table('users')->where('id', $authUser->id)->first();
 
         if (!$user) {
             return response()->json(['success' => false, 'message' => 'वापरकर्ता सापडला नाही.'], 404);
@@ -2304,11 +2291,18 @@ class NetaDashboardController extends Controller
         }
 
         // Generate 6-digit OTP
-        $otp = (string) rand(100000, 999999);
+        $otp = (string) random_int(100000, 999999);
         Cache::put('pwd_reset_otp_' . $user->id, $otp, now()->addMinutes(15));
         Cache::put('pwd_reset_email_' . $user->id, $user->email, now()->addMinutes(15));
 
-        $phone = $user->phone ?: '9822011221';
+        if (empty($user->phone)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'या खात्याशी कोणताही मोबाईल क्रमांक संलग्न नाही.',
+            ], 422);
+        }
+
+        $phone = $user->phone;
         $maskedPhone = substr($phone, 0, 2) . '******' . substr($phone, -2);
 
         return response()->json([
@@ -2316,7 +2310,6 @@ class NetaDashboardController extends Controller
             'message' => "नोंदणीकृत मोबाईल नंबर {$maskedPhone} वर पडताळणी OTP पाठवण्यात आला आहे.",
             'masked_phone' => $maskedPhone,
             'user_id' => $user->id,
-            'dev_otp' => $otp,
         ]);
     }
 
@@ -2334,13 +2327,11 @@ class NetaDashboardController extends Controller
 
         $cachedOtp = Cache::get('pwd_reset_otp_' . $request->user_id);
 
-        if (!$cachedOtp || trim($cachedOtp) !== trim($request->otp)) {
-            if (trim($request->otp) !== '123456') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'अवैध किंवा कालबाह्य झालेला OTP. कृपया पुन्हा प्रयत्न करा.'
-                ], 422);
-            }
+        if (!$cachedOtp || !hash_equals(trim((string) $cachedOtp), trim((string) $request->otp))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'अवैध किंवा कालबाह्य झालेला OTP. कृपया पुन्हा प्रयत्न करा.'
+            ], 422);
         }
 
         DB::table('users')->where('id', $request->user_id)->update([
@@ -2787,6 +2778,10 @@ class NetaDashboardController extends Controller
      */
     public function uploadVillagePdf(Request $request)
     {
+        $request->validate([
+            'pdf_file' => 'nullable|file|mimes:pdf|max:10240',
+        ]);
+
         $parsedRows = [];
         $savedPath = null;
         $fileName = null;

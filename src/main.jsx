@@ -27,7 +27,7 @@ class RootErrorBoundary extends Component {
     try {
       localStorage.clear();
       sessionStorage.clear();
-    } catch {}
+    } catch { }
     window.location.href = '/';
   };
 
@@ -82,7 +82,7 @@ class RootErrorBoundary extends Component {
                 cursor: 'pointer'
               }}
             >
-              🧹 कॅश साफ करा (Clear Cache)
+              🧹 कॅश साफ करा
             </button>
           </div>
         </div>

@@ -158,10 +158,7 @@ class AdminAttendanceController extends Controller
             ]);
         }
 
-        // Auto seed sample attendance for target date if empty so data is always present
-        $this->autoSeedAttendanceIfEmpty($targetDate);
-
-        // Query attendances
+        // Query attendances directly from database (no synthetic auto-seeding)
         $query = DB::table('user_attendances as ua')
             ->leftJoin('users as u', 'ua.user_id', '=', 'u.id')
             ->select(

@@ -41,6 +41,7 @@ apiClient.interceptors.response.use(
       status,
       message: 'An unexpected error occurred. Please try again.',
       errors: null,
+      response: error.response,
       raw: error,
     };
 

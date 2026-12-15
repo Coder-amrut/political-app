@@ -235,22 +235,26 @@ class RoleController extends Controller
             ->orderBy('full_name')
             ->get(['id', 'full_name', 'email', 'phone', 'status']);
 
-        return response()->json([
-            'data' => $users->map(fn ($u) => [
-                'id' => $u->id,
-                'full_name' => $u->full_name,
-                'email' => $u->email,
-                'phone' => $u->phone,
-                'status' => $u->status,
-                'roles' => $u->roles->map(fn ($r) => [
-                    'id' => $r->id,
-                    'name' => $r->name,
-                    'display_name' => $r->display_name,
-                ]),
-                'direct_permissions' => $u->directPermissions->pluck('name'),
-                'direct_permissions_count' => $u->directPermissions->count(),
-                'can_use_ai' => $u->roles->contains('name', 'ADMIN') || $u->directPermissions->contains('name', 'ai_chatbot'),
+        $formatted = $users->map(fn ($u) => [
+            'id' => $u->id,
+            'full_name' => $u->full_name,
+            'email' => $u->email,
+            'phone' => $u->phone,
+            'status' => $u->status,
+            'roles' => $u->roles->map(fn ($r) => [
+                'id' => $r->id,
+                'name' => $r->name,
+                'display_name' => $r->display_name,
             ]),
+            'direct_permissions' => $u->directPermissions->pluck('name'),
+            'direct_permissions_count' => $u->directPermissions->count(),
+            'can_use_ai' => $u->roles->contains('name', 'ADMIN') || $u->directPermissions->contains('name', 'ai_chatbot'),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $formatted,
+            'users' => $formatted,
         ]);
     }
 
@@ -276,6 +280,15 @@ class RoleController extends Controller
             $newStatus = true;
             $msg = "{$user->full_name} यांना AI Chatbot ॲक्सेस देण्यात आला.";
         }
+
+        AuditService::log(
+            action: $newStatus ? 'USER_AI_ACCESS_GRANTED' : 'USER_AI_ACCESS_REVOKED',
+            userId: $request->user()?->id,
+            entityType: 'users',
+            entityId: (string) $user->id,
+            newData: ['can_use_ai' => $newStatus],
+            request: $request,
+        );
 
         return response()->json([
             'success' => true,
@@ -425,5 +438,25 @@ class RoleController extends Controller
                 'direct_permissions' => $user->directPermissions,
             ],
         ]);
+    }
+
+    public function revokePermission(Request $request, int|string $roleId, int|string $permissionId): JsonResponse
+    {
+        return $this->removePermission($request, $roleId, $permissionId);
+    }
+
+    public function revokeUserPermission(Request $request, int|string $userId, int|string $permissionId): JsonResponse
+    {
+        return $this->removeUserPermission($request, $userId, $permissionId);
+    }
+
+    public function getPermissionUsers(int|string $permissionId): JsonResponse
+    {
+        return $this->permissionUsers($permissionId);
+    }
+
+    public function getUsersList(): JsonResponse
+    {
+        return $this->usersList();
     }
 }

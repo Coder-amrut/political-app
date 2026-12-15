@@ -60,7 +60,7 @@ const makeSamplePdfBase64 = (fileName, categoryLabel, booth) => {
     doc.text(`1. Document File Name: ${fileName}`, 55, 225);
     doc.text(`2. Storage Status: Saved in Central Database (admin_media_documents)`, 55, 250);
     doc.text(`3. Tamper-Proof Checksum: SHA-256 Validated & Encrypted`, 55, 275);
-    doc.text(`4. Digital Signature ID: EC-HQ-SQL-99482-VAL`, 55, 300);
+    doc.text(`4. Record Status: Stored in SQL Repository`, 55, 300);
     doc.text(`5. Administrative Purview: Sangli Assembly Operations`, 55, 325);
 
     // Official Stamp
@@ -84,69 +84,8 @@ const makeSamplePdfBase64 = (fileName, categoryLabel, booth) => {
   }
 };
 
-// Default / fallback sample documents with valid viewable Base64 PDFs
-const sampleFallbackDocs = [
-  {
-    id: 1,
-    title_mr: 'मतदार यादी नाव नोंदणी व पत्ता दुरुस्ती नमुना अर्ज क्र. ६ व पुरावा',
-    category: 'voter_id_proof',
-    file_name: 'voter_registration_form6.pdf',
-    file_url: '/documents/voter_registration_form6.pdf',
-    file_base64: makeSamplePdfBase64('voter_registration_form6.pdf', 'Voter ID Proof & Form 6', 'बूथ क्र. २'),
-    file_type: 'application/pdf',
-    file_size_formatted: '450 KB',
-    booth_ref: 'बूथ क्र. २',
-    citizen_name_ref: 'विनायक मारुती सावंत',
-    uploaded_by_name: 'बूथ समन्वयक',
-    tags: 'मतदार नोंदणी, फॉर्म ६, निवडणूक ओळखपत्र',
-    created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-  },
-  {
-    id: 2,
-    title_mr: 'सांगली विधानसभा मतदारसंघ बूथनिहाय प्राधान्य व सर्वेक्षण अहवाल',
-    category: 'survey_report',
-    file_name: 'sangli_assembly_booth_survey_2026.pdf',
-    file_url: '/documents/sangli_assembly_booth_survey_2026.pdf',
-    file_base64: makeSamplePdfBase64('sangli_assembly_booth_survey_2026.pdf', 'Survey & Priority Report', 'सर्व बूथ'),
-    file_type: 'application/pdf',
-    file_size_formatted: '2.4 MB',
-    booth_ref: 'सर्व बूथ',
-    citizen_name_ref: 'संशोधन व सर्व्हे पथक',
-    uploaded_by_name: 'डेटा ॲनॅलिस्ट',
-    tags: 'सर्वेक्षण, अहवाल, मतदार कल',
-    created_at: new Date(Date.now() - 86400000 * 3).toISOString(),
-  },
-  {
-    id: 3,
-    title_mr: 'पक्ष संघटना व बूथ समन्वय समिती नियुक्ती अधिकृत परिपत्रक',
-    category: 'party_circular',
-    file_name: 'party_circular_booth_incharge_order.pdf',
-    file_url: '/documents/party_circular_booth_incharge_order.pdf',
-    file_base64: makeSamplePdfBase64('party_circular_booth_incharge_order.pdf', 'Party Circular & Order', 'सांगली मध्यवर्ती'),
-    file_type: 'application/pdf',
-    file_size_formatted: '680 KB',
-    booth_ref: 'सांगली मध्यवर्ती कार्यालय',
-    citizen_name_ref: 'सर्व बूथप्रमुख व पदाधिकारी',
-    uploaded_by_name: 'मुख्यालय प्रभारी',
-    tags: 'परिपत्रक, नियुक्ती, संघटना',
-    created_at: new Date(Date.now() - 86400000 * 4).toISOString(),
-  },
-  {
-    id: 4,
-    title_mr: 'नागरी रस्ता डांबरीकरण व मलनिस्सारण सुधारणा अधिकृत मागणी अर्ज',
-    category: 'application_form',
-    file_name: 'civic_road_resurfacing_petition.pdf',
-    file_url: '/documents/civic_road_resurfacing_petition.pdf',
-    file_base64: makeSamplePdfBase64('civic_road_resurfacing_petition.pdf', 'Official Civic Petition', 'बूथ क्र. ५'),
-    file_type: 'application/pdf',
-    file_size_formatted: '380 KB',
-    booth_ref: 'बूथ क्र. ५',
-    citizen_name_ref: 'रफिक हुसेन मुल्ला',
-    uploaded_by_name: 'अविनाश विठ्ठल मोहिते',
-    tags: 'रस्ता, डांबरीकरण, एमआयडीसी',
-    created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
-  },
-];
+// No hardcoded fallback documents - loaded directly from backend database
+const sampleFallbackDocs = [];
 
 export default function DocumentMediaManager({ lang = 'mr' }) {
   const isMr = lang === 'mr';
@@ -193,55 +132,30 @@ export default function DocumentMediaManager({ lang = 'mr' }) {
       if (search.trim()) params.search = search.trim();
 
       const res = await apiClient.get('/admin/media-documents', { params });
-      if (res.data.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
-        setDocuments(res.data.data);
-        setStats(res.data.stats);
-      } else {
-        // Fallback filter
-        let filtered = sampleFallbackDocs;
+      if (res.data?.success && Array.isArray(res.data.data)) {
+        let rows = res.data.data;
         if (selectedElectionFilter !== 'ALL') {
-        filtered = filtered.filter((d) => (d.election_name && d.election_name.toLowerCase().includes(selectedElectionFilter.toLowerCase())) || (d.tags && d.tags.toLowerCase().includes(selectedElectionFilter.toLowerCase())));
-      }
-      if (categoryFilter !== 'all') {
-          filtered = filtered.filter((d) => d.category === categoryFilter);
-        }
-        if (search.trim()) {
-          const s = search.toLowerCase();
-          filtered = filtered.filter(
+          rows = rows.filter(
             (d) =>
-              d.title_mr.toLowerCase().includes(s) ||
-              d.file_name.toLowerCase().includes(s) ||
-              (d.citizen_name_ref && d.citizen_name_ref.toLowerCase().includes(s)) ||
-              (d.tags && d.tags.toLowerCase().includes(s))
+              (d.election_name && d.election_name.toLowerCase().includes(selectedElectionFilter.toLowerCase())) ||
+              (d.tags && d.tags.toLowerCase().includes(selectedElectionFilter.toLowerCase()))
           );
         }
-        setDocuments(filtered);
-        setStats({
-          total: sampleFallbackDocs.length,
-          applications: sampleFallbackDocs.filter((d) => d.category === 'application_form').length,
-          id_proofs: sampleFallbackDocs.filter((d) => d.category === 'voter_id_proof').length,
-          reports: sampleFallbackDocs.filter((d) => ['survey_report', 'party_circular', 'legal_affidavit'].includes(d.category)).length,
+        setDocuments(rows);
+        setStats(res.data.stats || {
+          total: rows.length,
+          applications: rows.filter((d) => d.category === 'application_form').length,
+          id_proofs: rows.filter((d) => d.category === 'voter_id_proof').length,
+          reports: rows.filter((d) => ['survey_report', 'party_circular', 'legal_affidavit'].includes(d.category)).length,
         });
+      } else {
+        setDocuments([]);
+        setStats({ total: 0, applications: 0, id_proofs: 0, reports: 0 });
       }
     } catch (err) {
       console.error('Failed to load documents:', err);
-      let filtered = sampleFallbackDocs;
-      if (selectedElectionFilter !== 'ALL') {
-        filtered = filtered.filter((d) => (d.election_name && d.election_name.toLowerCase().includes(selectedElectionFilter.toLowerCase())) || (d.tags && d.tags.toLowerCase().includes(selectedElectionFilter.toLowerCase())));
-      }
-      if (categoryFilter !== 'all') {
-        filtered = filtered.filter((d) => d.category === categoryFilter);
-      }
-      if (search.trim()) {
-        const s = search.toLowerCase();
-        filtered = filtered.filter(
-          (d) =>
-            d.title_mr.toLowerCase().includes(s) ||
-            d.file_name.toLowerCase().includes(s) ||
-            (d.citizen_name_ref && d.citizen_name_ref.toLowerCase().includes(s))
-        );
-      }
-      setDocuments(filtered);
+      setDocuments([]);
+      setStats({ total: 0, applications: 0, id_proofs: 0, reports: 0 });
     } finally {
       setLoading(false);
     }
@@ -249,20 +163,21 @@ export default function DocumentMediaManager({ lang = 'mr' }) {
 
   useEffect(() => {
     fetchDocuments();
-  }, [categoryFilter, search]);
+  }, [categoryFilter, search, selectedElectionFilter]);
 
-  // Handle local file selection with strict rejection of images / media and saving Base64 to Database
+  // Handle local file selection with strict rejection of images / media / active web docs
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     setFileError('');
     if (!file) return;
 
     const lowerName = file.name.toLowerCase();
-    const isImageExtension = /\.(jpg|jpeg|png|gif|webp|svg|bmp|ico|heic|tiff)$/i.test(lowerName);
+    const isForbiddenExtension = /\.(jpg|jpeg|png|gif|webp|svg|bmp|ico|heic|tiff|html|htm|xhtml|js)$/i.test(lowerName);
     const isImageMime = file.type.startsWith('image/');
     const isMediaMime = file.type.startsWith('video/') || file.type.startsWith('audio/');
+    const isActiveWebMime = file.type === 'text/html' || file.type === 'application/xhtml+xml' || file.type === 'image/svg+xml';
 
-    if (isImageExtension || isImageMime || isMediaMime) {
+    if (isForbiddenExtension || isImageMime || isMediaMime || isActiveWebMime) {
       const errMsg = isMr
         ? '❌ फोटो किंवा मीडिया फाइल्स जोडण्यास सक्त मनाई आहे! कृपया केवळ अधिकृत दस्तऐवज (PDF, Word, Excel, CSV, Text) निवडा.'
         : '❌ Photo and media files are strictly prohibited! Please select only an official document (PDF, Word, Excel, CSV, Text).';
@@ -1687,7 +1602,7 @@ export default function DocumentMediaManager({ lang = 'mr' }) {
                       |||| || |||||| | ||||| |||| || |||||||| |||||
                     </div>
                     <div style={{ fontSize: '9.5px', color: '#94a3b8', marginTop: '2px' }}>
-                      SHA-256 CHECK: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+                      RECORD REF: DOC-{previewDoc?.id || 'N/A'} | {previewDoc?.file_size_formatted || '-'}
                     </div>
                   </div>
                 </div>

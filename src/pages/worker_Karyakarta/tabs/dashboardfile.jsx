@@ -35,9 +35,11 @@ export default function DashboardTab({
   activities = [],
   setActiveTab,
   LiveClock,
+  handleToggleTask,
 }) {
   const pendingComplaintsCount = (complaintsData || []).filter((c) => c?.status === 'Pending').length;
-  const pendingTasksCount = (tasksList || []).filter((t) => !t?.completed).length;
+  const pendingTasksList = (tasksList || []).filter((t) => !t?.completed);
+  const pendingTasksCount = pendingTasksList.length;
   const [hasScrolledDown, setHasScrolledDown] = React.useState(false);
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const [extraFeeds, setExtraFeeds] = React.useState([]);
@@ -188,6 +190,112 @@ export default function DashboardTab({
 
   return (
     <div className="module-container" style={{ display: 'flex', flexDirection: 'column', gap: '22px', width: '100%', maxWidth: '1400px', margin: '0 auto', paddingBottom: '3rem' }}>
+
+      {/* Assigned Tasks Reminder Banner */}
+      {pendingTasksCount > 0 && (
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #eff6ff 0%, #fff7ed 100%)',
+            border: '1.5px solid #3b82f6',
+            borderRadius: '14px',
+            padding: '14px 18px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+            boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontSize: '22px' }}>⏰</span>
+              <div>
+                <div style={{ fontSize: '14.5px', fontWeight: '800', color: '#1e3a8a', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>{isMr ? 'नेमलेले कार्य स्मरणपत्र (Task Reminder)' : 'Assigned Task Reminder'}</span>
+                  <span style={{ fontSize: '11px', background: '#dc2626', color: '#ffffff', padding: '2px 8px', borderRadius: '999px', fontWeight: '800' }}>
+                    {isMr ? `${pendingTasksCount} अपूर्ण` : `${pendingTasksCount} Pending`}
+                  </span>
+                </div>
+                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
+                  {isMr
+                    ? 'आपल्याला सोपवलेले कार्य अद्याप पूर्ण झालेले नाही. पूर्ण झाल्यावर खाली क्लिक करा:'
+                    : 'You have pending assigned tasks. Mark them complete once finished:'}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab && setActiveTab('Tasks')}
+              style={{
+                background: '#2563eb',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '12px',
+                fontWeight: '700',
+                cursor: 'pointer',
+              }}
+            >
+              {isMr ? 'सर्व कामे पहा →' : 'View All Tasks →'}
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {pendingTasksList.slice(0, 3).map((task) => (
+              <div
+                key={task.id}
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #dbeafe',
+                  borderRadius: '10px',
+                  padding: '10px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ flex: 1, minWidth: '200px' }}>
+                  <div style={{ fontSize: '13.5px', fontWeight: '750', color: '#0f172a' }}>
+                    {task.title}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748b', display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '3px' }}>
+                    <span>📅 {isMr ? 'मुदत:' : 'Due:'} {task.deadline || 'आज'}</span>
+                    {(task.neta_task_id || task.assigned_by) && (
+                      <span style={{ color: '#1d4ed8', fontWeight: '700' }}>
+                        📌 {task.assigned_by || (isMr ? 'नेता / ॲडमिन' : 'Admin / Neta')}
+                      </span>
+                    )}
+                    <span style={{ color: '#b45309', fontWeight: '700' }}>
+                      {isMr ? 'स्थिती: अपूर्ण' : 'Status: Incomplete'}
+                    </span>
+                  </div>
+                </div>
+                {handleToggleTask && (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleTask(task.id)}
+                    style={{
+                      background: '#16a34a',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '7px',
+                      padding: '6px 12px',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    ✓ {isMr ? 'पूर्ण करा' : 'Mark Complete'}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Profile Incomplete Notification Banner */}
       {isProfileIncomplete && (

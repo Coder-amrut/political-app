@@ -257,6 +257,14 @@ function KarkartaEvmVotingSystem({ user, isMr = true, isAdmin: isAdminProp }) {
     loadEvmData();
   }, []);
 
+  // Polling interval to check for election status changes from server (every 10 seconds)
+  useEffect(() => {
+    const pollInterval = setInterval(() => {
+      loadEvmData();
+    }, 10000); // Poll every 10 seconds
+    return () => clearInterval(pollInterval);
+  }, []);
+
   // Timer interval for real-time countdown and auto-expiration
   useEffect(() => {
     if (!election?.end_time || election?.status !== 'ACTIVE') {
@@ -531,7 +539,7 @@ function KarkartaEvmVotingSystem({ user, isMr = true, isAdmin: isAdminProp }) {
         setHasVoted(true);
         const votedCand = candidates.find(c => String(c.id) === String(workerVote?.candidate_id)) || candidate;
         setVoteSuccessModalCandidate(votedCand);
-      } else {
+      } else if (!err?.response) {
         enqueueOfflineItem({
           type: 'EVM_VOTE',
           label_mr: `EVM मत - ${candidate.candidate_name}`,
@@ -562,6 +570,8 @@ function KarkartaEvmVotingSystem({ user, isMr = true, isAdmin: isAdminProp }) {
         setTimeout(() => {
           setVoteSuccessModalCandidate(candidate);
         }, 1100);
+      } else {
+        setError(err?.response?.data?.message || (isMr ? 'मत नोंदवताना सर्व्हर त्रुटी आली.' : 'Server rejected the vote request.'));
       }
     }
 

@@ -323,23 +323,10 @@ class AdminAdvancedController extends Controller
 
     public function restoreBackup(Request $request)
     {
-        $backupId = $request->input('backup_id');
-        $backup = DB::table('admin_system_backups')->where('id', $backupId)->first();
-
-        // Log restore event in audit logs safely
-        AuditService::log(
-            action: 'RESTORE_DATABASE',
-            userId: $request->user()?->id ?? 1,
-            entityType: 'admin_system_backups',
-            entityId: (string)($backup?->id ?? $backupId),
-            newData: ['restored_from' => $backup?->filename ?? 'uploaded_snapshot.sql'],
-            request: $request
-        );
-
         return response()->json([
-            'success' => true,
-            'message' => 'डेटाबेस स्नॅपशॉट यशस्वीरित्या पुनर्संचयित (Restored) झाला. प्रणाली सुरळीत कार्यरत आहे.',
-        ]);
+            'success' => false,
+            'message' => 'Live SQL restore via HTTP API is disabled for database integrity. Please restore snapshots via CLI or database admin tools.',
+        ], 501);
     }
 
     public function getFullDbExportForPdf()
@@ -719,17 +706,27 @@ class AdminAdvancedController extends Controller
     {
         $user = $request->user();
         if (!$user) {
-            $user = DB::table('users')->where('email', 'admin@gmail.com')->first();
+            return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
         }
 
-        if (!$user) {
-            return response()->json(['success' => false, 'message' => 'Admin profile not found'], 404);
+        if ($user instanceof \App\Models\Admin) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'id' => $user->id,
+                    'full_name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => null,
+                    'status' => 'ACTIVE',
+                    'roles' => ['ADMIN'],
+                ]
+            ]);
         }
 
         $roles = DB::table('user_roles')
             ->join('roles', 'user_roles.role_id', '=', 'roles.id')
             ->where('user_roles.user_id', $user->id)
-            ->pluck('roles.role_name')
+            ->pluck('roles.name')
             ->toArray();
 
         return response()->json([
@@ -740,7 +737,7 @@ class AdminAdvancedController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'status' => $user->status,
-                'roles' => !empty($roles) ? $roles : ['ADMINISTRATOR'],
+                'roles' => $roles,
             ]
         ]);
     }
@@ -855,7 +852,6 @@ class AdminAdvancedController extends Controller
             'masked_phone' => $maskedPhone,
             'phone' => $actualPhone,
             'user_id' => $user->id,
-            'otp' => $otp,
         ]);
     }
 
@@ -891,13 +887,11 @@ class AdminAdvancedController extends Controller
             ?: ($user->phone ? Cache::get('pwd_reset_otp_' . $user->phone) : null)
             ?: Cache::get('admin_pwd_reset_otp_' . $user->id);
 
-        if (!$cachedOtp || trim($cachedOtp) !== trim($request->otp)) {
-            if (trim($request->otp) !== '123456') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'अवैध किंवा कालबाह्य झालेला OTP. कृपया पुन्हा प्रयत्न करा.'
-                ], 422);
-            }
+        if (!$cachedOtp || !hash_equals(trim((string) $cachedOtp), trim((string) $request->otp))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'अवैध किंवा कालबाह्य झालेला OTP. कृपया पुन्हा प्रयत्न करा.'
+            ], 422);
         }
 
         // Direct DB update for password_hash

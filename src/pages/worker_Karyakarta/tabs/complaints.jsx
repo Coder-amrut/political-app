@@ -201,6 +201,15 @@ export default function ComplaintsTab({
   currentCoords,
   submittingComplaint,
 }) {
+  // Location Filter States (District, Taluka, Village, Ward)
+  const [filterDistrict, setFilterDistrict] = useState('All');
+  const [filterTaluka, setFilterTaluka] = useState('All');
+  const [filterVillage, setFilterVillage] = useState('All');
+  const [filterWard, setFilterWard] = useState('All');
+
+  // Confirmation state for Save & Cancel popups ('save' | 'cancel' | null)
+  const [confirmComplaintAction, setConfirmComplaintAction] = useState(null);
+
   const filteredComplaints = complaintsData.filter((c) => {
     const matchesStatus = complaintFilter === 'All' || c.status === complaintFilter;
     if (!matchesStatus) return false;
@@ -256,15 +265,6 @@ export default function ComplaintsTab({
       bg: '#15803d',
     },
   ];
-
-  // Location Filter States (District, Taluka, Village, Ward)
-  const [filterDistrict, setFilterDistrict] = useState('All');
-  const [filterTaluka, setFilterTaluka] = useState('All');
-  const [filterVillage, setFilterVillage] = useState('All');
-  const [filterWard, setFilterWard] = useState('All');
-
-  // Confirmation state for Save & Cancel popups ('save' | 'cancel' | null)
-  const [confirmComplaintAction, setConfirmComplaintAction] = useState(null);
 
   const handleRequestComplaintSave = (e) => {
     if (e) e.preventDefault();

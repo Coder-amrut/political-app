@@ -62,17 +62,30 @@ export default function DataApprovalWorkbench({ lang = 'mr' }) {
         setActionBusy(false);
         return;
       }
+      const approvedIds = new Set();
+      let failedCount = 0;
       for (const item of pendingItems) {
         try {
           await apiClient.post(`/admin/submissions/${item.id}/approve`);
+          approvedIds.add(item.id);
         } catch {
-          // continue
+          failedCount += 1;
         }
       }
-      setSubmissions((prev) =>
-        prev.map((s) => (s.status === 'PENDING_APPROVAL' ? { ...s, status: 'APPROVED' } : s))
-      );
-      showToast(isMr ? `✓ सर्व ${pendingItems.length} प्रलंबित नोंदी ऑटो-मंजूर झाल्या!` : `✓ Successfully auto-approved ${pendingItems.length} pending submissions!`);
+      if (approvedIds.size > 0) {
+        setSubmissions((prev) =>
+          prev.map((s) => (approvedIds.has(s.id) ? { ...s, status: 'APPROVED' } : s))
+        );
+      }
+      if (failedCount > 0) {
+        showToast(
+          isMr
+            ? `${approvedIds.size} नोंदी मंजूर झाल्या, ${failedCount} नोंदी अयशस्वी ठरल्या.`
+            : `${approvedIds.size} approved, ${failedCount} failed.`
+        );
+      } else {
+        showToast(isMr ? `✓ सर्व ${approvedIds.size} प्रलंबित नोंदी मंजूर झाल्या!` : `✓ Successfully approved ${approvedIds.size} pending submissions!`);
+      }
     } catch (err) {
       console.error('Auto approve all error:', err);
     } finally {
@@ -90,11 +103,7 @@ export default function DataApprovalWorkbench({ lang = 'mr' }) {
 
       const res = await apiClient.get('/admin/submissions', { params });
       if (res.data.success) {
-        let loaded = res.data.data;
-        if (autoApproveEnabled) {
-          loaded = loaded.map((s) => (s.status === 'PENDING_APPROVAL' ? { ...s, status: 'APPROVED' } : s));
-        }
-        setSubmissions(loaded);
+        setSubmissions(Array.isArray(res.data.data) ? res.data.data : []);
         setStats(res.data.stats);
       }
     } catch (err) {

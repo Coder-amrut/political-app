@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'dove_sms' => [
+        'user' => env('DOVE_SMS_USER'),
+        'key' => env('DOVE_SMS_KEY'),
+        'sender_id' => env('DOVE_SMS_SENDER_ID'),
+        'accusage' => env('DOVE_SMS_ACCUSAGE', '1'),
+    ],
+
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+    ],
+
 ];

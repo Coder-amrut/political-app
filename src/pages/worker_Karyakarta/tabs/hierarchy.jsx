@@ -1,14 +1,22 @@
 import React from 'react';
 import { Compass } from 'lucide-react';
 
-export default function HierarchyTab({ isMr }) {
+export default function HierarchyTab({ isMr, hierarchyData = null, user = null }) {
+  const unassigned = isMr ? 'नियुक्त नाही' : 'Not assigned';
+  const stateName = hierarchyData?.state || user?.state || (isMr ? 'महाराष्ट्र' : 'Maharashtra');
+  const districtName = hierarchyData?.district || user?.district || unassigned;
+  const assemblyName = hierarchyData?.assembly || hierarchyData?.constituency || user?.constituency || unassigned;
+  const talukaName = hierarchyData?.taluka || hierarchyData?.ward || user?.taluka || unassigned;
+  const villageName = hierarchyData?.village || hierarchyData?.area || user?.village || unassigned;
+  const boothLabel = hierarchyData?.booth || hierarchyData?.booth_no || user?.booth_no || unassigned;
+
   const hierarchyLevels = [
-    { level: 1, name_mr: 'राज्य', name_en: 'State', value_mr: 'महाराष्ट्र', value_en: 'Maharashtra', code: 'MH-27', icon: '🏛️', desc_mr: 'राज्यस्तरीय निवडणूक क्षेत्र', desc_en: 'State Level Electoral Area' },
-    { level: 2, name_mr: 'जिल्हा', name_en: 'District', value_mr: 'सांगली', value_en: 'Sangli', code: 'DIST-31', icon: '🏢', desc_mr: 'जिल्हा परिषद व मुख्यालय क्षेत्र', desc_en: 'District Council & HQ Area' },
-    { level: 3, name_mr: 'विधानसभा', name_en: 'Assembly', value_mr: '२८२ सांगली विधानसभा मतदारसंघ', value_en: '282 Sangli Assembly Constituency', code: 'AC-282', icon: '🗳️', desc_mr: 'विधानसभा निवडणूक कार्यक्षेत्र', desc_en: 'Assembly Constituency Field Area' },
-    { level: 4, name_mr: 'तालुका / प्रभाग', name_en: 'Taluka / Ward', value_mr: 'मिरज तालुका / प्रभाग क्रमांक १२', value_en: 'Miraj Taluka / Ward No. 12', code: 'TAL-MIRAJ', icon: '📍', desc_mr: 'स्थानिक स्वराज्य संस्था प्रभाग', desc_en: 'Local Municipal Ward Division' },
-    { level: 5, name_mr: 'गाव / शहर परिसर', name_en: 'Village / Area', value_mr: 'सांगली शहर मध्य / वॉर्ड परिसर', value_en: 'Sangli City Central Area', code: 'VIL-SANGLI', icon: '🏘️', desc_mr: 'नागरी वस्ती व लोकवस्ती कार्यक्षेत्र', desc_en: 'Urban & Population Area' },
-    { level: 6, name_mr: 'बूथ / भाग', name_en: 'Booth / Part', value_mr: 'बूथ क्र. १ ते १४', value_en: 'Booth No. 1 to 14', code: 'BOOTH-12/1', icon: '🎯', desc_mr: 'अधिकाऱ्याचे प्रत्यक्ष नियुक्त मतदान केंद्र', desc_en: 'Officer Assigned Polling Center' },
+    { level: 1, name_mr: 'राज्य', name_en: 'State', value: stateName, code: hierarchyData?.state_code || 'L1', icon: '🏛️', desc_mr: 'राज्यस्तरीय निवडणूक क्षेत्र', desc_en: 'State Level Electoral Area' },
+    { level: 2, name_mr: 'जिल्हा', name_en: 'District', value: districtName, code: hierarchyData?.district_code || 'L2', icon: '🏢', desc_mr: 'जिल्हा परिषद व मुख्यालय क्षेत्र', desc_en: 'District Council & HQ Area' },
+    { level: 3, name_mr: 'विधानसभा', name_en: 'Assembly', value: assemblyName, code: hierarchyData?.assembly_code || 'L3', icon: '🗳️', desc_mr: 'विधानसभा निवडणूक कार्यक्षेत्र', desc_en: 'Assembly Constituency Field Area' },
+    { level: 4, name_mr: 'तालुका / प्रभाग', name_en: 'Taluka / Ward', value: talukaName, code: hierarchyData?.taluka_code || 'L4', icon: '📍', desc_mr: 'स्थानिक स्वराज्य संस्था प्रभाग', desc_en: 'Local Municipal Ward Division' },
+    { level: 5, name_mr: 'गाव / शहर परिसर', name_en: 'Village / Area', value: villageName, code: hierarchyData?.village_code || 'L5', icon: '🏘️', desc_mr: 'नागरी वस्ती व लोकवस्ती कार्यक्षेत्र', desc_en: 'Urban & Population Area' },
+    { level: 6, name_mr: 'बूथ / भाग', name_en: 'Booth / Part', value: boothLabel, code: hierarchyData?.booth_code || 'L6', icon: '🎯', desc_mr: 'अधिकाऱ्याचे प्रत्यक्ष नियुक्त मतदान केंद्र', desc_en: 'Officer Assigned Polling Center' },
   ];
 
   return (
@@ -43,17 +51,17 @@ export default function HierarchyTab({ isMr }) {
           🇮🇳 {isMr ? 'तुमची नियुक्त क्षेत्र शृंखला' : 'Your Assigned Hierarchy Chain'}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', fontSize: '13px', fontWeight: 700 }}>
-          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{isMr ? 'महाराष्ट्र' : 'Maharashtra'}</span>
+          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{stateName}</span>
           <span style={{ color: '#FF9933' }}>➔</span>
-          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{isMr ? 'सांगली' : 'Sangli'}</span>
+          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{districtName}</span>
           <span style={{ color: '#FF9933' }}>➔</span>
-          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{isMr ? '२८२ सांगली विधानसभा' : '282 Sangli AC'}</span>
+          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{assemblyName}</span>
           <span style={{ color: '#FF9933' }}>➔</span>
-          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{isMr ? 'मिरज प्रभाग १२' : 'Miraj Ward 12'}</span>
+          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{talukaName}</span>
           <span style={{ color: '#FF9933' }}>➔</span>
-          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{isMr ? 'सांगली शहर' : 'Sangli City'}</span>
+          <span style={{ background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '6px' }}>{villageName}</span>
           <span style={{ color: '#10b981' }}>➔</span>
-          <span style={{ background: '#10b981', color: '#ffffff', padding: '4px 12px', borderRadius: '6px', boxShadow: '0 2px 6px rgba(16,185,129,0.3)' }}>{isMr ? 'बूथ क्र. १ ते १४ (नियुक्त)' : 'Booth 1 to 14 (Assigned)'}</span>
+          <span style={{ background: '#10b981', color: '#ffffff', padding: '4px 12px', borderRadius: '6px', boxShadow: '0 2px 6px rgba(16,185,129,0.3)' }}>{boothLabel}</span>
         </div>
       </div>
 
@@ -97,7 +105,7 @@ export default function HierarchyTab({ isMr }) {
 
             <div>
               <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 700 }}>{isMr ? lvl.name_mr : lvl.name_en}</div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{isMr ? lvl.value_mr : lvl.value_en}</div>
+              <div style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{lvl.value}</div>
             </div>
 
             <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.4, paddingTop: '8px', borderTop: '1px solid rgba(0,0,0,0.06)' }}>

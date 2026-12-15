@@ -16,26 +16,11 @@ class WorkerDashboardController extends Controller
     protected function getWorkerId(Request $request): int
     {
         $user = $request->user() ?: auth('sanctum')->user();
-        if ($user) {
-            return (int) $user->id;
+        if (! $user) {
+            abort(response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401));
         }
 
-        if ($request->filled('user_id')) {
-            return (int) $request->input('user_id');
-        }
-
-        if ($request->filled('worker_id')) {
-            return (int) $request->input('worker_id');
-        }
-
-        // Default to active worker user or user 1
-        $firstWorker = DB::table('users')
-            ->join('user_roles', 'users.id', '=', 'user_roles.user_id')
-            ->join('roles', 'user_roles.role_id', '=', 'roles.id')
-            ->where('roles.name', 'WORKER')
-            ->value('users.id');
-
-        return $firstWorker ? (int) $firstWorker : 1;
+        return (int) $user->id;
     }
 
     /**
@@ -319,8 +304,11 @@ class WorkerDashboardController extends Controller
      */
     public function getTasks(Request $request)
     {
+        $workerId = $this->getWorkerId($request);
         $tasks = DB::table('worker_tasks')
-            ->orderBy('id', 'asc')
+            ->where('worker_id', $workerId)
+            ->orderBy('completed', 'asc')
+            ->orderBy('id', 'desc')
             ->get();
 
         return response()->json([
@@ -331,18 +319,28 @@ class WorkerDashboardController extends Controller
 
     public function toggleTask(Request $request, $id)
     {
-        $task = DB::table('worker_tasks')->where('id', $id)->first();
+        $workerId = $this->getWorkerId($request);
+        $task = DB::table('worker_tasks')
+            ->where('id', $id)
+            ->where('worker_id', $workerId)
+            ->first();
         if (!$task) {
             return response()->json(['success' => false, 'message' => 'Task not found'], 404);
         }
 
         $newStatus = !$task->completed;
-        DB::table('worker_tasks')->where('id', $id)->update([
+        DB::table('worker_tasks')->where('id', $id)->where('worker_id', $workerId)->update([
             'completed'  => $newStatus,
             'updated_at' => now(),
         ]);
 
-        $workerId = $this->getWorkerId($request);
+        if (!empty($task->neta_task_id) && \Illuminate\Support\Facades\Schema::hasTable('neta_pending_tasks')) {
+            DB::table('neta_pending_tasks')->where('id', $task->neta_task_id)->update([
+                'status'     => $newStatus ? 'completed' : 'pending',
+                'updated_at' => now(),
+            ]);
+        }
+
         $statusText = $newStatus ? 'पूर्ण केले' : 'अपूर्ण चिन्हांकित केले';
         $this->logActivity($workerId, 'clipboard', "काम '{$task->title}' {$statusText}", '#DCFCE7', '#16A34A');
 
@@ -357,7 +355,9 @@ class WorkerDashboardController extends Controller
      */
     public function getFollowUps(Request $request)
     {
+        $workerId = $this->getWorkerId($request);
         $followUps = DB::table('worker_follow_ups')
+            ->where('worker_id', $workerId)
             ->orderBy('id', 'asc')
             ->get();
 
@@ -369,14 +369,20 @@ class WorkerDashboardController extends Controller
 
     public function updateFollowUpStatus(Request $request, $id)
     {
+        $workerId = $this->getWorkerId($request);
+        $item = DB::table('worker_follow_ups')
+            ->where('id', $id)
+            ->where('worker_id', $workerId)
+            ->first();
+        if (!$item) {
+            return response()->json(['success' => false, 'message' => 'Follow-up not found'], 404);
+        }
+
         $status = $request->input('status', 'Completed');
-        DB::table('worker_follow_ups')->where('id', $id)->update([
+        DB::table('worker_follow_ups')->where('id', $id)->where('worker_id', $workerId)->update([
             'status'     => $status,
             'updated_at' => now(),
         ]);
-
-        $item = DB::table('worker_follow_ups')->where('id', $id)->first();
-        $workerId = $this->getWorkerId($request);
         if ($item) {
             $this->logActivity($workerId, 'clipboard', "{$item->citizen_name} यांचा पाठपुरावा स्थिती: {$status}", '#DCFCE7', '#16A34A');
         }
@@ -991,7 +997,9 @@ class WorkerDashboardController extends Controller
      */
     public function getContacts(Request $request)
     {
+        $workerId = $this->getWorkerId($request);
         $contacts = DB::table('worker_contacts')
+            ->where('worker_id', $workerId)
             ->orderBy('id', 'asc')
             ->get();
 
@@ -1003,7 +1011,9 @@ class WorkerDashboardController extends Controller
 
     public function getMeetings(Request $request)
     {
+        $workerId = $this->getWorkerId($request);
         $meetings = DB::table('worker_meetings')
+            ->where('worker_id', $workerId)
             ->orderBy('id', 'desc')
             ->get();
 

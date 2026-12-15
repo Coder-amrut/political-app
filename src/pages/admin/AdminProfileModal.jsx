@@ -146,7 +146,6 @@ export default function AdminProfileModal({
       });
       setFpMaskedPhone(data.masked_phone || fpPhone);
       setFpUserId(data.user_id);
-      setFpDevOtp(data.otp || '');
       setNotice(data.message || (isMr ? 'नोंदणीकृत मोबाईल नंबरवर OTP पाठवण्यात आला आहे.' : 'OTP sent to registered phone.'));
       setFpStep(2);
     } catch (err) {
@@ -162,19 +161,13 @@ export default function AdminProfileModal({
     setError('');
     setNotice('');
 
-    if (!fpOtp.trim() || fpOtp.trim().length < 4) {
-      setError(isMr ? 'कृपया वैध OTP प्रविष्ट करा.' : 'Please enter valid OTP.');
+    if (!/^\d{6}$/.test(fpOtp.trim())) {
+      setError(isMr ? 'कृपया ६-अंकी वैध OTP प्रविष्ट करा.' : 'Please enter valid 6-digit OTP.');
       return;
     }
 
-    if (fpDevOtp && fpOtp.trim() !== fpDevOtp && fpOtp.trim() !== '123456') {
-      setError(isMr ? 'अवैध OTP. कृपया पुन्हा तपासा.' : 'Invalid OTP. Please check.');
-      return;
-    }
-
-    // OTP verification successful! Now unlock direct password change
     setFpStep(3);
-    setNotice(isMr ? '✓ OTP पडताळणी यशस्वी झाली! आता थेट नवीन पासवर्ड सेट करा.' : '✓ OTP verified! Set new password now.');
+    setNotice(isMr ? 'कृपया आता नवीन पासवर्ड सेट करा (OTP सर्व्हरवर पडताळला जाईल).' : 'Enter your new password (OTP is verified on server).');
   };
 
   // 3. Step 3: Direct Set New Password via Verified OTP
@@ -1113,7 +1106,7 @@ export default function AdminProfileModal({
                       <style>
                         body { margin: 40px; display: flex; justify-content: center; font-family: sans-serif; background: #f8fafc; }
                         @media print { body { background: transparent; margin: 0; } }
-                      </style></head><body>\${printContent.innerHTML}<script>window.onload=function(){window.print();setTimeout(function(){window.close();},500);};</script></body></html>
+                      </style></head><body>${printContent.innerHTML}<script>window.onload=function(){window.print();setTimeout(function(){window.close();},500);};</script></body></html>
                     `);
                     printWin.document.close();
                   }}

@@ -85,6 +85,38 @@ export default function TasksTab({
       {/* Section 1: My Daily Tasks */}
       {taskActiveTab === 'tasks' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {pendingTasksCount > 0 && (
+            <div style={{
+              background: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)',
+              border: '1.5px solid #fb923c',
+              borderRadius: '12px',
+              padding: '12px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              flexWrap: 'wrap',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span style={{ fontSize: '20px' }}>⏰</span>
+                <div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#9a3412' }}>
+                    {isMr
+                      ? `स्मरणपत्र (Reminder): ${pendingTasksCount} कार्ये अद्याप अपूर्ण आहेत!`
+                      : `Reminder: ${pendingTasksCount} pending task(s) not completed yet!`}
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#c2410c' }}>
+                    {isMr
+                      ? 'कृपया सोपवलेली कामे पूर्ण झाल्यावर चेकबॉक्सवर क्लिक करून स्थिती अद्ययावत करा.'
+                      : 'Please mark tasks as completed once finished so Admin/Neta can track progress.'}
+                  </div>
+                </div>
+              </div>
+              <span style={{ background: '#ea580c', color: '#fff', fontSize: '11px', fontWeight: 800, padding: '4px 10px', borderRadius: '999px' }}>
+                {isMr ? `अपूर्ण: ${pendingTasksCount}` : `Pending: ${pendingTasksCount}`}
+              </span>
+            </div>
+          )}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ fontSize: '13px', color: '#64748b', fontWeight: '700' }}>
               {isMr ? `एकूण कामे: ${tasksList.length} | पूर्ण: ${completedTasksCount} | शिल्लक: ${pendingTasksCount}` : `Total: ${tasksList.length} | Done: ${completedTasksCount} | Pending: ${pendingTasksCount}`}
@@ -133,8 +165,27 @@ export default function TasksTab({
                     }}>
                       {task.title}
                     </div>
-                    <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '4px' }}>
-                      🏷️ {task.category || 'बूथ कार्य'}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                      <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+                        🏷️ {task.category || 'बूथ कार्य'}
+                      </span>
+                      {(task.neta_task_id || task.assigned_by) && (
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, background: '#eff6ff', color: '#1d4ed8', padding: '1px 7px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
+                          📌 {task.assigned_by || (isMr ? 'नेता / ॲडमिन' : 'Admin / Neta')}
+                        </span>
+                      )}
+                      <span style={{
+                        fontSize: '10.5px',
+                        fontWeight: 700,
+                        padding: '1px 7px',
+                        borderRadius: '8px',
+                        background: task.completed ? '#dcfce7' : '#fef3c7',
+                        color: task.completed ? '#15803d' : '#b45309',
+                      }}>
+                        {task.completed
+                          ? (isMr ? '✓ पूर्ण (Completed)' : '✓ Completed')
+                          : (isMr ? '⏰ प्रलंबित (Pending)' : '⏰ Pending')}
+                      </span>
                     </div>
                   </div>
                 </div>

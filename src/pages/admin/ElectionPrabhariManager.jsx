@@ -17,135 +17,8 @@ const HIERARCHY_TABS = [
   { id: 'add_more', label_mr: '➕ जोडा', label_en: '+ Add More', icon: '🗳️', color: '#4f46e5' },
 ];
 
-// Default Prabhari initial mock data covering all 6 hierarchy tiers with full 7-level geography
-const DEFAULT_PRABHARIS = [
-  {
-    id: 1,
-    name: 'संजय मारुती कदम',
-    phone: '9822012345',
-    whatsapp_number: '9822012345',
-    role_type: 'booth_karyakarta',
-    role_title_mr: '१. बूथ कार्यकर्ता',
-    district: 'सांगली',
-    taluka: 'मिरज',
-    village: 'माधवनगर',
-    city: 'सांगली शहर',
-    prabhag: 'प्रभाग क्र. १',
-    booth_no: '१',
-    booth_name: 'जिल्हा परिषद प्राथमिक शाळा, खोली क्र. १',
-    assigned_voters_target: 650,
-    covered_voters: 420,
-    status: 'active'
-  },
-  {
-    id: 2,
-    name: 'आनंद वसंतराव पाटील',
-    phone: '9822054321',
-    whatsapp_number: '9822054321',
-    role_type: 'booth_karyakarta',
-    role_title_mr: '१. बूथ कार्यकर्ता',
-    district: 'सांगली',
-    taluka: 'मिरज',
-    village: 'बुधगाव',
-    city: 'सांगली शहर',
-    prabhag: 'प्रभाग क्र. २',
-    booth_no: '२',
-    booth_name: 'ग्रामपंचायत प्राथमिक शाळा, बुधगाव',
-    assigned_voters_target: 550,
-    covered_voters: 380,
-    status: 'active'
-  },
-  {
-    id: 3,
-    name: 'दीपक तुकाराम सूर्यवंशी',
-    phone: '9822098765',
-    whatsapp_number: '9822098765',
-    role_type: 'booth_pramukh',
-    role_title_mr: '२. बूथ प्रमुख',
-    district: 'सांगली',
-    taluka: 'मिरज',
-    village: 'कुपवाड',
-    city: 'कुपवाड शहर',
-    prabhag: 'प्रभाग क्र. ३',
-    booth_no: '३',
-    booth_name: 'महापालिका शाळा क्र. १५, कुपवाड',
-    assigned_voters_target: 1200,
-    covered_voters: 890,
-    status: 'active'
-  },
-  {
-    id: 4,
-    name: 'राजेश संभाजी मोहिते',
-    phone: '9822011223',
-    whatsapp_number: '9822011223',
-    role_type: 'booth_area_pramukh',
-    role_title_mr: '३. बूथ एरिया प्रमुख',
-    district: 'सांगली',
-    taluka: 'तासगाव',
-    village: 'तासगाव शहर',
-    city: 'तासगाव शहर',
-    prabhag: 'प्रभाग क्र. ४',
-    booth_no: '४',
-    booth_name: 'नगरपरिषद प्राथमिक शाळा क्र. १, तासगाव',
-    assigned_voters_target: 2500,
-    covered_voters: 1850,
-    status: 'active'
-  },
-  {
-    id: 5,
-    name: 'नितीन विठ्ठल चव्हाण',
-    phone: '9822033445',
-    whatsapp_number: '9822033445',
-    role_type: 'taluka_pramukh',
-    role_title_mr: '४. तालुका प्रमुख',
-    district: 'सांगली',
-    taluka: 'तासगाव',
-    village: 'सावळज',
-    city: 'तासगाव शहर',
-    prabhag: 'प्रभाग क्र. ५',
-    booth_no: 'सर्व',
-    booth_name: 'संपूर्ण तालुका कार्यक्षेत्र',
-    assigned_voters_target: 15000,
-    covered_voters: 11200,
-    status: 'active'
-  },
-  {
-    id: 6,
-    name: 'विजय यशवंत गायकवाड',
-    phone: '9822055667',
-    whatsapp_number: '9822055667',
-    role_type: 'jilha_pramukh',
-    role_title_mr: '५. जिल्हा प्रमुख',
-    district: 'सांगली',
-    taluka: 'मिरज',
-    village: 'सांगली शहर',
-    city: 'सांगली शहर',
-    prabhag: 'प्रभाग क्र. १',
-    booth_no: 'सर्व',
-    booth_name: 'संपूर्ण जिल्हा कार्यक्षेत्र',
-    assigned_voters_target: 50000,
-    covered_voters: 38400,
-    status: 'active'
-  },
-  {
-    id: 7,
-    name: 'चंद्रकांत बापू सावंत',
-    phone: '9822077889',
-    whatsapp_number: '9822077889',
-    role_type: 'vibhag_pramukh',
-    role_title_mr: '६. विभाग प्रमुख',
-    district: 'सांगली',
-    taluka: 'वाळवा / इस्लामपूर',
-    village: 'इस्लामपूर शहर',
-    city: 'इस्लामपूर शहर',
-    prabhag: 'प्रभाग क्र. २',
-    booth_no: 'सर्व',
-    booth_name: 'संपूर्ण पश्चिम महाराष्ट्र विभाग',
-    assigned_voters_target: 120000,
-    covered_voters: 95000,
-    status: 'active'
-  }
-];
+// No hardcoded Prabhari mock data - records come strictly from backend API
+const DEFAULT_PRABHARIS = [];
 
 export default function ElectionPrabhariManager({ isMr = true, lang = 'mr' }) {
   const [activeTab, setActiveTab] = useState('booth_karyakarta');
@@ -259,31 +132,17 @@ export default function ElectionPrabhariManager({ isMr = true, lang = 'mr' }) {
       if (searchQuery) params.search = searchQuery;
 
       const res = await apiClient.get('/election-prabharis', { params });
-      if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+      if (res.data?.success && Array.isArray(res.data.data)) {
         setPrabharis(res.data.data);
-        if (res.data.counts) setCounts(res.data.counts);
+        setCounts(res.data.counts || {});
       } else {
-        const filtered = activeTab === 'add_more' || activeTab === 'all'
-          ? DEFAULT_PRABHARIS
-          : DEFAULT_PRABHARIS.filter((p) => p.role_type === activeTab);
-        setPrabharis(filtered.length > 0 ? filtered : DEFAULT_PRABHARIS);
-        const mockCounts = {};
-        DEFAULT_PRABHARIS.forEach((p) => {
-          mockCounts[p.role_type] = (mockCounts[p.role_type] || 0) + 1;
-        });
-        setCounts(mockCounts);
+        setPrabharis([]);
+        setCounts({});
       }
     } catch (err) {
-      console.warn('Failed to load election prabharis from API, using default records:', err);
-      const filtered = activeTab === 'add_more' || activeTab === 'all'
-        ? DEFAULT_PRABHARIS
-        : DEFAULT_PRABHARIS.filter((p) => p.role_type === activeTab);
-      setPrabharis(filtered.length > 0 ? filtered : DEFAULT_PRABHARIS);
-      const mockCounts = {};
-      DEFAULT_PRABHARIS.forEach((p) => {
-        mockCounts[p.role_type] = (mockCounts[p.role_type] || 0) + 1;
-      });
-      setCounts(mockCounts);
+      console.warn('Failed to load election prabharis from API:', err);
+      setPrabharis([]);
+      setCounts({});
     } finally {
       setLoading(false);
     }
@@ -399,22 +258,28 @@ export default function ElectionPrabhariManager({ isMr = true, lang = 'mr' }) {
         showToast(isMr ? 'प्रभारी माहिती अद्ययावत केली!' : 'Prabhari updated successfully!');
       } else {
         await apiClient.post('/election-prabharis', formData);
+        let createdCount = 1;
         if (additionalPrabharis.length > 0) {
           for (const extra of additionalPrabharis) {
-            if (extra.name && extra.phone) {
+            const extraName = extra.name?.trim();
+            const extraPhone = extra.phone?.replace(/\D/g, '');
+            if (extraName && extraPhone && extraPhone.length >= 10) {
               await apiClient.post('/election-prabharis', {
                 ...extra,
+                name: extraName,
+                phone: extraPhone,
                 election_id: formData.election_id,
                 election_name: formData.election_name,
                 status: 'active',
               });
+              createdCount += 1;
             }
           }
         }
         showToast(
           isMr
-            ? `एकूण ${1 + additionalPrabharis.length} नवीन प्रभारी यशस्वीरीत्या नियुक्त केले!`
-            : 'Prabharis appointed successfully!'
+            ? `एकूण ${createdCount} नवीन प्रभारी यशस्वीरीत्या नियुक्त केले!`
+            : `Successfully appointed ${createdCount} Prabhari(s)!`
         );
       }
       setShowAddModal(false);

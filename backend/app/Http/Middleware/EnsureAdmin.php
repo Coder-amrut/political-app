@@ -24,6 +24,12 @@ class EnsureAdmin
             ], Response::HTTP_UNAUTHORIZED);
         }
 
+        if (! method_exists($user, 'isAdmin') || ! $user->isAdmin()) {
+            return response()->json([
+                'message' => 'Forbidden. Administrator access required.',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
         return $next($request);
     }
 }

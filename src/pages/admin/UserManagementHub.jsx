@@ -1083,8 +1083,9 @@ export default function UserManagementHub({ isMr = true, onNavigateToCreate }) {
             </p>
 
             <input
-              type="text"
-              placeholder={isMr ? 'नवीन पासवर्ड टाका (उदा. Pass@123)' : 'New password (min 6 chars)'}
+              type="password"
+              autoComplete="new-password"
+              placeholder={isMr ? 'नवीन पासवर्ड टाका (किमान ६ अक्षरे)' : 'New password (min 6 chars)'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               style={{

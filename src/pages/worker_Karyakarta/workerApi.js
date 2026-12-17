@@ -51,7 +51,7 @@ export const workerApi = {
 
   // 5. Surveys
   getSurveys: async () => {
-    const res = await apiClient.get('/worker/surveys');
+    const res = await apiClient.get('/worker/surveys', { timeout: 30000 });
     return res.data;
   },
   submitSurvey: async (formData) => {

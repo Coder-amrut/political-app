@@ -402,29 +402,17 @@ class WorkerDashboardController extends Controller
         $workerId = $this->getWorkerId($request);
         $allSurveys = collect();
 
-        // 1. Find forms in `published_forms` allocated to this worker:
-        // Either explicitly assigned in `published_form_users` or through project assignment in `user_project_assignments`
+        // 1. Find forms in `published_forms` explicitly allocated to this worker in `published_form_users`
         $assignedPublishedFormIds = DB::table('published_form_users')
             ->where('user_id', $workerId)
             ->where('status', 'ACTIVE')
             ->pluck('published_form_id')
             ->toArray();
 
-        $assignedProjectIds = DB::table('user_project_assignments')
-            ->where('user_id', $workerId)
-            ->whereIn('status', ['ASSIGNED', 'ACTIVE'])
-            ->pluck('project_id')
-            ->toArray();
-
-        // Fetch only active published forms allocated to this specific worker
+        // Fetch only active published forms strictly assigned to this specific worker
         $publishedForms = DB::table('published_forms')
             ->whereIn('status', ['ACTIVE', 'PUBLISHED', 'Active', 'Published'])
-            ->where(function ($query) use ($assignedPublishedFormIds, $assignedProjectIds) {
-                $query->whereIn('id', $assignedPublishedFormIds);
-                if (!empty($assignedProjectIds)) {
-                    $query->orWhereIn('project_id', $assignedProjectIds);
-                }
-            })
+            ->whereIn('id', $assignedPublishedFormIds)
             ->orderBy('id', 'desc')
             ->get();
 
@@ -712,6 +700,62 @@ class WorkerDashboardController extends Controller
             'updated_at'       => now(),
         ]);
 
+        // Store every individual family member in `worker_survey_members` with sub-code (e.g. 3.1, 3.2, ... 3.10)
+        if (is_array($members) && count($members) > 0) {
+            $memberRows = [];
+            foreach (array_values($members) as $idx => $m) {
+                $memberRows[] = [
+                    'survey_response_id' => $submissionId,
+                    'published_form_id'  => $publishedFormId,
+                    'worker_id'          => $workerId,
+                    'member_index'       => $idx + 1,
+                    'member_code'        => $submissionId . '.' . ($idx + 1),
+                    'full_name'          => $m['full_name'] ?? ($m['name'] ?? $citizenName),
+                    'relation'           => $m['relation'] ?? null,
+                    'caste'              => $m['caste'] ?? $caste,
+                    'dob'                => $m['dob'] ?? null,
+                    'age'                => isset($m['age']) && is_numeric($m['age']) ? (int) $m['age'] : null,
+                    'has_voter_id'       => $m['has_voter_id'] ?? null,
+                    'voter_id_no'        => $m['voter_id_no'] ?? null,
+                    'created_at'         => now(),
+                    'updated_at'         => now(),
+                ];
+            }
+            DB::table('worker_survey_members')->insert($memberRows);
+        }
+
+        // Also mirror into `admin_field_submissions` so Data Approval Workbench shows Officer survey submissions
+        try {
+            if (Schema::hasTable('admin_field_submissions')) {
+                $workerUser = $request->user();
+                DB::table('admin_field_submissions')->insert([
+                    'submission_code'   => 'SUB-WSR-' . $submissionId,
+                    'form_code'         => $publishedFormId ? ('PF-' . $publishedFormId) : 'SURVEY',
+                    'form_title_mr'     => $formTitle,
+                    'citizen_name_mr'   => $citizenName,
+                    'voter_id_number'   => $firstVoterId ?: 'N/A',
+                    'phone'             => $request->input('phone') ?: '',
+                    'booth_no'          => $request->input('booth_no') ?: 'N/A',
+                    'village_mr'        => $request->input('address') ?: '',
+                    'submitted_by_name' => $workerUser?->full_name ?? ('Officer #' . $workerId),
+                    'submission_data'   => json_encode([
+                        'survey_response_id' => $submissionId,
+                        'published_form_id'  => $publishedFormId,
+                        'caste'              => $caste,
+                        'caste_category'     => $casteCategory,
+                        'total_matdar'       => $totalMatdar,
+                        'members'            => $members,
+                        'custom_answers'     => $customAnswers,
+                    ], JSON_UNESCAPED_UNICODE),
+                    'status'            => 'PENDING_APPROVAL',
+                    'created_at'        => now(),
+                    'updated_at'        => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Non-fatal if admin_field_submissions schema differs
+        }
+
         $this->logActivity($workerId, 'clipboard', "मतदार सर्व्हे फॉर्म जमा केला: {$citizenName} ({$formTitle})", '#DCFCE7', '#16A34A');
 
         return response()->json([
@@ -730,7 +774,9 @@ class WorkerDashboardController extends Controller
         $user = $request->user();
 
         $isAdmin = false;
-        if ($user) {
+        if ($user instanceof \App\Models\Admin) {
+            $isAdmin = true;
+        } elseif ($user) {
             $userRoles = DB::table('user_roles')
                 ->join('roles', 'user_roles.role_id', '=', 'roles.id')
                 ->where('user_roles.user_id', $user->id)
@@ -1162,13 +1208,30 @@ class WorkerDashboardController extends Controller
             $notes .= " | Photo attached";
         }
 
+        $villageName = $request->input('village') ?: $request->input('village_name') ?: $request->input('city');
+        $cityName = $request->input('city') ?: $request->input('city_name') ?: $villageName;
+        $locationVal = $request->input('location')
+            ?: trim(implode(', ', array_filter([
+                $request->input('ward') ?: $request->input('prabhag'),
+                $villageName,
+                $request->input('taluka'),
+                $request->input('district'),
+            ])));
+
         $id = DB::table('worker_complaints')->insertGetId([
             'complaint_code' => $code,
             'worker_id'      => $workerId,
             'name'           => $request->input('name'),
             'phone'          => $request->input('phone'),
             'category'       => $request->input('category'),
+            'custom_category'=> $request->input('custom_category'),
             'desc'           => $request->input('desc'),
+            'district'       => $request->input('district'),
+            'taluka'         => $request->input('taluka'),
+            'city_name'      => $cityName,
+            'village_name'   => $villageName,
+            'location'       => $locationVal ?: null,
+            'urgency'        => $request->input('urgency'),
             'date_reported'  => $dateReported,
             'status'         => 'Pending',
             'notes'          => $notes ?: null,

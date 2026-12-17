@@ -1,4 +1,92 @@
 import React, { useState, useRef, useEffect } from 'react';
+import apiClient from '../../../api/axios';
+import ResponsiveSelect from '../../../components/ResponsiveSelect';
+
+let cachedDbDistricts = null;
+let cachedDbTalukas = null;
+let districtsPromise = null;
+let talukasPromise = null;
+const cachedVillagesByKey = {};
+const villagesPromisesByKey = {};
+
+const fetchVillagesFromDb = ({ districtCode = '', talukaCode = '' } = {}) => {
+  const key = `${districtCode || 'ALL'}|${talukaCode || 'ALL'}`;
+  if (cachedVillagesByKey[key]) {
+    return Promise.resolve(cachedVillagesByKey[key]);
+  }
+  if (!villagesPromisesByKey[key]) {
+    const params = {
+      per_page: 60000,
+    };
+    if (districtCode) params.district_code = districtCode;
+    if (talukaCode) params.taluka_code = talukaCode;
+
+    villagesPromisesByKey[key] = apiClient
+      .get('/master-data/villages', { params, timeout: 60000 })
+      .then((res) => {
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        if (list.length > 0) {
+          cachedVillagesByKey[key] = list;
+        } else {
+          delete villagesPromisesByKey[key];
+        }
+        return list;
+      })
+      .catch((err) => {
+        delete villagesPromisesByKey[key];
+        throw err;
+      });
+  }
+  return villagesPromisesByKey[key];
+};
+
+const fetchDistrictsOnce = () => {
+  if (cachedDbDistricts && cachedDbDistricts.length > 0) {
+    return Promise.resolve(cachedDbDistricts);
+  }
+  if (!districtsPromise) {
+    districtsPromise = apiClient
+      .get('/master-data/districts', { params: { per_page: 100 }, timeout: 30000 })
+      .then((res) => {
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        if (list.length > 0) {
+          cachedDbDistricts = list;
+        } else {
+          districtsPromise = null;
+        }
+        return list;
+      })
+      .catch((err) => {
+        districtsPromise = null;
+        throw err;
+      });
+  }
+  return districtsPromise;
+};
+
+const fetchTalukasOnce = () => {
+  if (cachedDbTalukas && cachedDbTalukas.length > 0) {
+    return Promise.resolve(cachedDbTalukas);
+  }
+  if (!talukasPromise) {
+    talukasPromise = apiClient
+      .get('/master-data/talukas', { params: { per_page: 500 }, timeout: 30000 })
+      .then((res) => {
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        if (list.length > 0) {
+          cachedDbTalukas = list;
+        } else {
+          talukasPromise = null;
+        }
+        return list;
+      })
+      .catch((err) => {
+        talukasPromise = null;
+        throw err;
+      });
+  }
+  return talukasPromise;
+};
 import {
   AlertCircle,
   Plus,
@@ -207,15 +295,120 @@ export default function ComplaintsTab({
   const [filterVillage, setFilterVillage] = useState('All');
   const [filterWard, setFilterWard] = useState('All');
 
+  // Master Data from DB (Districts, Talukas & Villages)
+  const [dbDistricts, setDbDistricts] = useState(() => cachedDbDistricts || []);
+  const [dbTalukas, setDbTalukas] = useState(() => cachedDbTalukas || []);
+  const [dbFilterVillages, setDbFilterVillages] = useState([]);
+  const [dbFormVillages, setDbFormVillages] = useState([]);
+
+  const ensureMasterLocationsLoaded = async () => {
+    try {
+      if (dbDistricts.length === 0) {
+        const districts = await fetchDistrictsOnce();
+        if (districts.length > 0) setDbDistricts(districts);
+      }
+      if (dbTalukas.length === 0) {
+        const talukas = await fetchTalukasOnce();
+        if (talukas.length > 0) setDbTalukas(talukas);
+      }
+    } catch (err) {
+      console.error('Failed to load districts/talukas from DB:', err);
+    }
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    const loadSequentially = async () => {
+      try {
+        const districts = await fetchDistrictsOnce();
+        if (mounted && districts.length > 0) setDbDistricts(districts);
+      } catch (err) {
+        console.error('Failed to load districts from DB:', err);
+      }
+      try {
+        const talukas = await fetchTalukasOnce();
+        if (mounted && talukas.length > 0) setDbTalukas(talukas);
+      } catch (err) {
+        console.error('Failed to load talukas from DB:', err);
+      }
+    };
+    loadSequentially();
+    return () => { mounted = false; };
+  }, []);
+
+  const selectedFilterDistrictObj = dbDistricts.find(
+    (d) =>
+      d.district_code === filterDistrict ||
+      d.district_name === filterDistrict ||
+      d.district_name_mr === filterDistrict
+  );
+
+  const visibleFilterTalukas = selectedFilterDistrictObj
+    ? dbTalukas.filter((tItem) => String(tItem.district_code) === String(selectedFilterDistrictObj.district_code))
+    : dbTalukas;
+
+  const selectedFormDistrictObj = dbDistricts.find(
+    (d) =>
+      d.district_code === complaintFormData?.district ||
+      d.district_name === complaintFormData?.district ||
+      d.district_name_mr === complaintFormData?.district
+  );
+
+  const visibleFormTalukas = selectedFormDistrictObj
+    ? dbTalukas.filter((tItem) => String(tItem.district_code) === String(selectedFormDistrictObj.district_code))
+    : dbTalukas;
+
+  const selectedFilterTalukaObj = visibleFilterTalukas.find(
+    (tItem) => tItem.taluka_name === filterTaluka || String(tItem.taluka_code) === String(filterTaluka)
+  );
+
+  const selectedFormTalukaObj = visibleFormTalukas.find(
+    (tItem) => tItem.taluka_name === complaintFormData?.taluka || String(tItem.taluka_code) === String(complaintFormData?.taluka)
+  );
+
+  useEffect(() => {
+    let mounted = true;
+    const districtCode = selectedFilterDistrictObj?.district_code || '';
+    const talukaCode = selectedFilterTalukaObj?.taluka_code || '';
+    fetchVillagesFromDb({ districtCode, talukaCode })
+      .then((list) => {
+        if (mounted) setDbFilterVillages(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load filter villages from DB:', err);
+      });
+    return () => { mounted = false; };
+  }, [selectedFilterDistrictObj?.district_code, selectedFilterTalukaObj?.taluka_code]);
+
+  useEffect(() => {
+    let mounted = true;
+    const districtCode = selectedFormDistrictObj?.district_code || '';
+    const talukaCode = selectedFormTalukaObj?.taluka_code || '';
+    fetchVillagesFromDb({ districtCode, talukaCode })
+      .then((list) => {
+        if (mounted) setDbFormVillages(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load form villages from DB:', err);
+      });
+    return () => { mounted = false; };
+  }, [selectedFormDistrictObj?.district_code, selectedFormTalukaObj?.taluka_code]);
+
   // Confirmation state for Save & Cancel popups ('save' | 'cancel' | null)
   const [confirmComplaintAction, setConfirmComplaintAction] = useState(null);
 
   const filteredComplaints = complaintsData.filter((c) => {
     const matchesStatus = complaintFilter === 'All' || c.status === complaintFilter;
     if (!matchesStatus) return false;
-    if (filterDistrict !== 'All' && c.district && c.district !== filterDistrict) return false;
-    if (filterTaluka !== 'All' && c.taluka && c.taluka !== filterTaluka) return false;
-    if (filterVillage !== 'All' && (c.village || c.city) && !((c.village || '').toLowerCase().includes(filterVillage.toLowerCase()) || (c.city || '').toLowerCase().includes(filterVillage.toLowerCase()))) return false;
+    if (filterDistrict !== 'All') {
+      const distNameEn = (selectedFilterDistrictObj?.district_name || '').toLowerCase();
+      const distNameMr = (selectedFilterDistrictObj?.district_name_mr || '').toLowerCase();
+      const cDist = (c.district || '').toLowerCase();
+      const matchesDist = cDist === filterDistrict.toLowerCase() || (distNameEn && cDist === distNameEn) || (distNameMr && cDist === distNameMr);
+      if (!matchesDist) return false;
+    }
+    if (filterTaluka !== 'All' && (c.taluka || '').toLowerCase() !== filterTaluka.toLowerCase()) return false;
+    if (filterVillage !== 'All' && (c.village || c.village_name || c.city || c.city_name) && !((c.village || c.village_name || '').toLowerCase().includes(filterVillage.toLowerCase()) || (c.city || c.city_name || '').toLowerCase().includes(filterVillage.toLowerCase()))) return false;
     if (filterWard !== 'All' && (c.ward || c.prabhag) && !((c.ward || '').toLowerCase().includes(filterWard.toLowerCase()) || (c.prabhag || '').toLowerCase().includes(filterWard.toLowerCase()))) return false;
     if (!complaintSearchQuery.trim()) return true;
     const q = complaintSearchQuery.toLowerCase();
@@ -534,12 +727,19 @@ export default function ComplaintsTab({
                 <label className="takrari-form-label">
                   🏛️ {isMr ? 'जिल्हा' : 'District'} *
                 </label>
-                <input
-                  type="text"
-                  placeholder="सांगली"
-                  value={complaintFormData.district !== undefined ? complaintFormData.district : 'सांगली'}
-                  onChange={(e) => setComplaintFormData({ ...complaintFormData, district: e.target.value })}
-                  className="takrari-form-input"
+                <ResponsiveSelect
+                  value={complaintFormData.district || ''}
+                  onChange={(e) => setComplaintFormData({ ...complaintFormData, district: e.target.value, taluka: '' })}
+                  isMr={isMr}
+                  placeholder={isMr ? 'जिल्हा निवडा' : 'Select District'}
+                  menuMaxHeight="42vh"
+                  options={[
+                    { value: '', label: isMr ? 'जिल्हा निवडा' : 'Select District' },
+                    ...dbDistricts.map((d) => {
+                      const label = isMr ? (d.district_name_mr || d.district_name) : d.district_name;
+                      return { value: label, label };
+                    }),
+                  ]}
                 />
               </div>
 
@@ -547,12 +747,19 @@ export default function ComplaintsTab({
                 <label className="takrari-form-label">
                   📍 {isMr ? 'तालुका' : 'Taluka'} *
                 </label>
-                <input
-                  type="text"
-                  placeholder="मिरज / तासगाव / वाळवा"
-                  value={complaintFormData.taluka !== undefined ? complaintFormData.taluka : 'मिरज'}
-                  onChange={(e) => setComplaintFormData({ ...complaintFormData, taluka: e.target.value })}
-                  className="takrari-form-input"
+                <ResponsiveSelect
+                  value={complaintFormData.taluka || ''}
+                  onChange={(e) => setComplaintFormData({ ...complaintFormData, taluka: e.target.value, village: '', city: '' })}
+                  isMr={isMr}
+                  placeholder={isMr ? 'तालुका निवडा' : 'Select Taluka'}
+                  menuMaxHeight="42vh"
+                  options={[
+                    { value: '', label: isMr ? 'तालुका निवडा' : 'Select Taluka' },
+                    ...visibleFormTalukas.map((tal) => ({
+                      value: tal.taluka_name,
+                      label: tal.taluka_name,
+                    })),
+                  ]}
                 />
               </div>
             </div>
@@ -563,12 +770,19 @@ export default function ComplaintsTab({
                 <label className="takrari-form-label">
                   🏡 {isMr ? 'गाव / शहर' : 'Village / City'}
                 </label>
-                <input
-                  type="text"
-                  placeholder="सांगली शहर / माधवनगर"
+                <ResponsiveSelect
                   value={complaintFormData.village || complaintFormData.city || ''}
                   onChange={(e) => setComplaintFormData({ ...complaintFormData, village: e.target.value, city: e.target.value })}
-                  className="takrari-form-input"
+                  isMr={isMr}
+                  placeholder={isMr ? 'गाव / शहर निवडा' : 'Select Village / City'}
+                  menuMaxHeight="42vh"
+                  options={[
+                    { value: '', label: isMr ? 'गाव / शहर निवडा' : 'Select Village / City' },
+                    ...dbFormVillages.map((v) => ({
+                      value: v.village_name,
+                      label: v.village_name,
+                    })),
+                  ]}
                 />
               </div>
 
@@ -775,47 +989,117 @@ export default function ComplaintsTab({
       </div>
 
       {/* Location Filter Bar (District, Taluka, Village, Ward) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px', margin: '4px 0 10px' }}>
-        <select
-          value={filterDistrict}
-          onChange={(e) => setFilterDistrict(e.target.value)}
-          style={{ padding: '8px 10px', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '12px', background: '#ffffff', fontWeight: '700', color: '#334155', outline: 'none' }}
-        >
-          <option value="All">{isMr ? '🏛️ सर्व जिल्हे' : 'All Districts'}</option>
-          <option value="सांगली">सांगली</option>
-          <option value="कोल्हापूर">कोल्हापूर</option>
-          <option value="सातारा">सातारा</option>
-        </select>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '8px',
+          margin: '6px 0 12px',
+          padding: '10px',
+          background: '#f8fafc',
+          borderRadius: '12px',
+          border: '1px solid #e2e8f0',
+        }}
+      >
+        <div onClick={ensureMasterLocationsLoaded} style={{ minWidth: 0 }}>
+          <ResponsiveSelect
+            value={filterDistrict}
+            onChange={(e) => {
+              setFilterDistrict(e.target.value);
+              setFilterTaluka('All');
+              setFilterVillage('All');
+            }}
+            isMr={isMr}
+            placeholder={isMr ? '🏛️ सर्व जिल्हे' : '🏛️ All Districts'}
+            menuMaxHeight="42vh"
+            selectStyle={{
+              height: '38px',
+              padding: '0 10px',
+              borderRadius: '8px',
+              border: '1.5px solid #cbd5e1',
+              fontSize: '12.5px',
+              fontWeight: '600',
+            }}
+            options={[
+              { value: 'All', label: isMr ? '🏛️ सर्व जिल्हे' : '🏛️ All Districts' },
+              ...dbDistricts.map((d) => ({
+                value: d.district_code,
+                label: isMr ? (d.district_name_mr || d.district_name) : d.district_name,
+              })),
+            ]}
+          />
+        </div>
 
-        <select
-          value={filterTaluka}
-          onChange={(e) => setFilterTaluka(e.target.value)}
-          style={{ padding: '8px 10px', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '12px', background: '#ffffff', fontWeight: '700', color: '#334155', outline: 'none' }}
-        >
-          <option value="All">{isMr ? '📍 सर्व तालुके' : 'All Talukas'}</option>
-          <option value="मिरज">मिरज</option>
-          <option value="तासगाव">तासगाव</option>
-          <option value="वाळवा">वाळवा / इस्लामपूर</option>
-          <option value="खानापूर">खानापूर</option>
-          <option value="कडेगाव">कडेगाव</option>
-          <option value="जत">जत</option>
-          <option value="शिरोळ">शिरोळ</option>
-        </select>
+        <div onClick={ensureMasterLocationsLoaded} style={{ minWidth: 0 }}>
+          <ResponsiveSelect
+            value={filterTaluka}
+            onChange={(e) => {
+              setFilterTaluka(e.target.value);
+              setFilterVillage('All');
+            }}
+            isMr={isMr}
+            placeholder={isMr ? '📍 सर्व तालुके' : '📍 All Talukas'}
+            menuMaxHeight="42vh"
+            selectStyle={{
+              height: '38px',
+              padding: '0 10px',
+              borderRadius: '8px',
+              border: '1.5px solid #cbd5e1',
+              fontSize: '12.5px',
+              fontWeight: '600',
+            }}
+            options={[
+              { value: 'All', label: isMr ? '📍 सर्व तालुके' : '📍 All Talukas' },
+              ...visibleFilterTalukas.map((tal) => ({
+                value: tal.taluka_name,
+                label: tal.taluka_name,
+              })),
+            ]}
+          />
+        </div>
+
+        <div style={{ minWidth: 0 }}>
+          <ResponsiveSelect
+            value={filterVillage}
+            onChange={(e) => setFilterVillage(e.target.value)}
+            isMr={isMr}
+            placeholder={isMr ? '🏡 सर्व गाव / शहर' : '🏡 All Villages / Cities'}
+            menuMaxHeight="42vh"
+            selectStyle={{
+              height: '38px',
+              padding: '0 10px',
+              borderRadius: '8px',
+              border: '1.5px solid #cbd5e1',
+              fontSize: '12.5px',
+              fontWeight: '600',
+            }}
+            options={[
+              { value: 'All', label: isMr ? '🏡 सर्व गाव / शहर' : '🏡 All Villages / Cities' },
+              ...dbFilterVillages.map((v) => ({
+                value: v.village_name,
+                label: v.village_name,
+              })),
+            ]}
+          />
+        </div>
 
         <input
           type="text"
-          placeholder={isMr ? "🏡 गाव / शहर..." : "Village / City..."}
-          value={filterVillage === 'All' ? '' : filterVillage}
-          onChange={(e) => setFilterVillage(e.target.value || 'All')}
-          style={{ padding: '8px 10px', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '12px', background: '#ffffff', outline: 'none' }}
-        />
-
-        <input
-          type="text"
-          placeholder={isMr ? "🏘️ प्रभाग / वॉर्ड..." : "Ward / Prabhag..."}
+          placeholder={isMr ? "🏘️ प्रभाग / वॉर्ड..." : "🏘️ Ward / Prabhag..."}
           value={filterWard === 'All' ? '' : filterWard}
           onChange={(e) => setFilterWard(e.target.value || 'All')}
-          style={{ padding: '8px 10px', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '12px', background: '#ffffff', outline: 'none' }}
+          style={{
+            width: '100%',
+            height: '38px',
+            padding: '0 10px',
+            borderRadius: '8px',
+            border: '1.5px solid #cbd5e1',
+            fontSize: '12.5px',
+            background: '#ffffff',
+            color: '#1e293b',
+            outline: 'none',
+            boxSizing: 'border-box',
+          }}
         />
       </div>
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import apiClient from '../../api/axios';
+import BackButton from '../../components/BackButton';
 import './AdminPhoneDashboard.css';
 import AdminPhoneChatbot from './AdminPhoneChatbot';
 import UserManagementHub from './UserManagementHub';
@@ -993,7 +994,30 @@ export default function AdminPhoneDashboard() {
   const isMr = lang === 'mr';
 
   // Navigation state
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTabState] = useState('dashboard');
+  const [tabHistory, setTabHistory] = useState([]);
+
+  const setActiveTab = useCallback((nextOrUpdater) => {
+    setActiveTabState((prev) => {
+      const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(prev) : nextOrUpdater;
+      if (next && next !== prev) {
+        if (next === 'dashboard') {
+          setTabHistory([]);
+        } else {
+          setTabHistory((h) => [...h.slice(-19), prev]);
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const handleTabBack = useCallback(() => {
+    setTabHistory((h) => {
+      const prevTab = h.length > 0 ? h[h.length - 1] : 'dashboard';
+      setActiveTabState(prevTab || 'dashboard');
+      return h.slice(0, -1);
+    });
+  }, []);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
 
@@ -1205,7 +1229,13 @@ export default function AdminPhoneDashboard() {
         const dbComplaints = complaintsRes.value.data.data;
         setIssues(Array.isArray(dbComplaints) ? dbComplaints : []);
       } else {
-        setIssues([]);
+        try {
+          const retryRes = await apiClient.get('/worker/complaints', { timeout: 30000 });
+          const dbComplaints = retryRes?.data?.data;
+          setIssues(Array.isArray(dbComplaints) ? dbComplaints : []);
+        } catch {
+          setIssues([]);
+        }
       }
       if (boothsRes.status === 'fulfilled' && boothsRes.value?.data?.success) {
         setBooths(boothsRes.value.data.data || []);
@@ -2575,13 +2605,17 @@ export default function AdminPhoneDashboard() {
 
     // 5. City / Village Filter
     if (selectedCityVillage && selectedCityVillage !== 'all') {
-      list = list.filter((i) =>
-        (i.village && (i.village.includes(selectedCityVillage) || selectedCityVillage.includes(i.village))) ||
-        (i.city && (i.city.includes(selectedCityVillage) || selectedCityVillage.includes(i.city))) ||
-        (i.location && i.location.includes(selectedCityVillage)) ||
-        (i.notes && i.notes.includes(selectedCityVillage)) ||
-        (i.desc && i.desc.includes(selectedCityVillage))
-      );
+      list = list.filter((i) => {
+        const vName = i.village || i.village_name || '';
+        const cName = i.city || i.city_name || '';
+        return (
+          (vName && (vName.includes(selectedCityVillage) || selectedCityVillage.includes(vName))) ||
+          (cName && (cName.includes(selectedCityVillage) || selectedCityVillage.includes(cName))) ||
+          (i.location && i.location.includes(selectedCityVillage)) ||
+          (i.notes && i.notes.includes(selectedCityVillage)) ||
+          (i.desc && i.desc.includes(selectedCityVillage))
+        );
+      });
     }
 
     // 6. Ward Filter
@@ -2606,7 +2640,9 @@ export default function AdminPhoneDashboard() {
           (i.district && i.district.toLowerCase().includes(q)) ||
           (i.taluka && i.taluka.toLowerCase().includes(q)) ||
           (i.village && i.village.toLowerCase().includes(q)) ||
+          (i.village_name && i.village_name.toLowerCase().includes(q)) ||
           (i.city && i.city.toLowerCase().includes(q)) ||
+          (i.city_name && i.city_name.toLowerCase().includes(q)) ||
           (i.desc && i.desc.toLowerCase().includes(q)) ||
           (i.phone && i.phone.includes(q)) ||
           (i.assigned_officer?.name && i.assigned_officer.name.toLowerCase().includes(q))
@@ -3061,6 +3097,11 @@ export default function AdminPhoneDashboard() {
 
       {/* ================= MAIN CONTENT ================= */}
       <main className="admin-phone-content">
+        {activeTab !== 'dashboard' && (
+          <div style={{ marginBottom: '12px' }}>
+            <BackButton lang={isMr ? 'mr' : 'en'} onBack={handleTabBack} />
+          </div>
+        )}
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>

@@ -20,6 +20,22 @@ apiClient.interceptors.request.use(
     const token = getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      const url = config.url || '';
+      const isPublicOrMaster =
+        url.includes('/master-data') ||
+        url.includes('/public') ||
+        url.includes('/auth');
+      if (token.startsWith('demo_token_') && !isPublicOrMaster) {
+        // Avoid flooding single-threaded local server with doomed 401s in demo mode
+        config.adapter = () =>
+          Promise.reject({
+            response: {
+              status: 401,
+              data: { message: 'Demo mode: backend auth endpoint skipped.' },
+            },
+            message: 'Demo mode: backend auth endpoint skipped.',
+          });
+      }
     }
     return config;
   },
@@ -57,7 +73,8 @@ apiClient.interceptors.response.use(
     }
 
     if (status === 401) {
-      if (getToken()) {
+      const token = getToken();
+      if (token && !token.startsWith('demo_token_')) {
         removeToken();
         window.dispatchEvent(new CustomEvent('auth:unauthorized'));
       }

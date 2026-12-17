@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import * as authService from '../../services/authService';
+import apiClient from '../../api/axios';
 import {
   Lock,
   Phone,
@@ -504,10 +505,27 @@ export default function WorkerLogin({ onLoginSuccess, initialMode = 'login' }) {
   };
 
   // ===================== DUMMY / DEMO LOGIN (NO VERIFICATION) =====================
-  const handleDemoLogin = (roleType) => {
+  const handleDemoLogin = async (roleType) => {
     setError('');
     setSuccessMsg('');
+    setLoading(true);
     const isAdminDemo = roleType === 'ADMIN';
+    const targetRole = isAdminDemo ? 'ADMIN' : 'WORKER';
+
+    try {
+      // Use real backend dev-login when server is running so all data persists in DB
+      const res = await apiClient.post('/auth/dev-login', { role: targetRole });
+      if (res?.data?.token && res?.data?.user) {
+        setSession(res.data.token, res.data.user);
+        if (onLoginSuccess) onLoginSuccess();
+        return;
+      }
+    } catch {
+      // Backend offline (e.g. static Vercel preview) — fall back to offline demo session
+    } finally {
+      setLoading(false);
+    }
+
     const demoToken = isAdminDemo ? 'demo_token_admin' : 'demo_token_user';
     const demoUser = {
       id: isAdminDemo ? 9002 : 9001,
@@ -518,8 +536,8 @@ export default function WorkerLogin({ onLoginSuccess, initialMode = 'login' }) {
       phone: isAdminDemo ? '9822000000' : '9822000001',
       email: isAdminDemo ? 'admin.demo@makanisms.local' : 'user.demo@makanisms.local',
       status: 'ACTIVE',
-      role: isAdminDemo ? 'ADMIN' : 'WORKER',
-      roles: [isAdminDemo ? 'ADMIN' : 'WORKER'],
+      role: targetRole,
+      roles: [targetRole],
       is_demo: true,
     };
 

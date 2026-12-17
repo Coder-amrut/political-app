@@ -8,6 +8,7 @@ use App\Models\PublishedForm;
 use Database\Seeders\SurveyFormSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SurveyFormController extends Controller
@@ -235,7 +236,7 @@ class SurveyFormController extends Controller
 
     /**
      * GET /api/admin/survey-forms/submissions
-     * Fetch completed surveys from MySQL table `survey_form`.
+     * Fetch completed surveys from MySQL tables `worker_survey_responses` and `survey_form`.
      */
     public function getSubmissions(): JsonResponse
     {
@@ -243,26 +244,115 @@ class SurveyFormController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $submissions = $rows->map(function ($row) {
+        $formSubmissions = $rows->map(function ($row) {
             $data = $row->form_data ?: [];
+            $household = $data['household'] ?? [];
             return [
-                'db_id' => $row->id,
+                'db_id' => 'sf_' . $row->id,
                 'id' => $row->form_code ?: (string) $row->id,
                 'survey_id' => $data['survey_id'] ?? ('SRV-' . $row->id),
+                'published_form_id' => $data['published_form_id'] ?? null,
+                'form_title' => $row->title_mr ?: ($row->title_en ?: 'Survey Form'),
                 'scope' => $row->scope,
                 'submitted_at' => $row->created_at ? $row->created_at->toISOString() : null,
+                'citizen_name' => $household['headName'] ?? ($household['pramukh_name'] ?? 'नागरिक'),
+                'phone' => $household['phone'] ?? '',
+                'caste' => $household['caste'] ?? '',
+                'caste_category' => $household['caste_category'] ?? '',
+                'total_matdar' => isset($data['members']) ? count($data['members']) : 0,
                 'member_count' => isset($data['members']) ? count($data['members']) : 0,
                 'address' => $data['address'] ?? ($row->title_en ?: 'Submitted Survey'),
                 'field_worker' => $row->field_worker_name ?: ($data['field_worker'] ?? 'Field Worker'),
                 'household' => $data['household'] ?? null,
                 'members' => $data['members'] ?? [],
+                'custom_answers' => $data['custom_answers'] ?? [],
+                'source_table' => 'survey_form',
             ];
         });
 
+        $workerRows = DB::table('worker_survey_responses')
+            ->leftJoin('users', 'worker_survey_responses.worker_id', '=', 'users.id')
+            ->leftJoin('published_forms', 'worker_survey_responses.published_form_id', '=', 'published_forms.id')
+            ->select([
+                'worker_survey_responses.*',
+                'users.full_name as worker_name',
+                'users.phone as worker_phone',
+                'published_forms.form_title_mr as pf_title_mr',
+                'published_forms.form_title as pf_title_en',
+                'published_forms.geographic_scope as pf_scope',
+            ])
+            ->orderBy('worker_survey_responses.id', 'desc')
+            ->get();
+
+        $workerIdsList = $workerRows->pluck('id')->all();
+        $membersByResponse = !empty($workerIdsList)
+            ? DB::table('worker_survey_members')
+                ->whereIn('survey_response_id', $workerIdsList)
+                ->orderBy('member_index')
+                ->get()
+                ->groupBy('survey_response_id')
+            : collect();
+
+        $workerSubmissions = $workerRows->map(function ($w) use ($membersByResponse) {
+            $resp = json_decode($w->response_answers ?? '{}', true);
+            if (!is_array($resp)) $resp = [];
+            $dbMembers = $membersByResponse->get($w->id);
+            if ($dbMembers && $dbMembers->count() > 0) {
+                $members = $dbMembers->map(fn ($m) => [
+                    'id'           => $m->id,
+                    'member_index' => $m->member_index,
+                    'member_code'  => $m->member_code,
+                    'full_name'    => $m->full_name,
+                    'relation'     => $m->relation,
+                    'caste'        => $m->caste,
+                    'dob'          => $m->dob,
+                    'age'          => $m->age,
+                    'has_voter_id' => $m->has_voter_id,
+                    'voter_id_no'  => $m->voter_id_no,
+                ])->values()->all();
+            } else {
+                $rawMembers = is_array($resp['members'] ?? null) ? $resp['members'] : [];
+                $members = collect($rawMembers)->values()->map(function ($m, $idx) use ($w) {
+                    $m['member_code'] = $m['member_code'] ?? ($w->id . '.' . ($idx + 1));
+                    return $m;
+                })->all();
+            }
+            $customAnswers = is_array($resp['custom_answers'] ?? null) ? $resp['custom_answers'] : [];
+            $address = $resp['address'] ?? ($w->booth_no ? ('Booth ' . $w->booth_no) : '');
+            $totalMatdar = $resp['total_matdar'] ?? count($members);
+
+            return [
+                'db_id' => 'wsr_' . $w->id,
+                'raw_id' => $w->id,
+                'id' => 'WSR-' . $w->id,
+                'survey_id' => $w->survey_id ?: ('WSR-' . $w->id),
+                'published_form_id' => $w->published_form_id,
+                'form_title' => $w->pf_title_mr ?: ($w->pf_title_en ?: 'Officer Survey'),
+                'scope' => $w->pf_scope ?: 'GENERAL',
+                'submitted_at' => $w->created_at ? \Carbon\Carbon::parse($w->created_at)->toISOString() : null,
+                'citizen_name' => $w->citizen_name ?: ($resp['pramukh_name'] ?? 'नागरिक'),
+                'phone' => $w->phone ?: '',
+                'caste' => $w->caste ?: '',
+                'caste_category' => $w->caste_category ?: '',
+                'total_matdar' => (int) $totalMatdar,
+                'member_count' => count($members),
+                'address' => $address,
+                'field_worker' => $w->worker_name ?: ('Worker #' . $w->worker_id),
+                'worker_phone' => $w->worker_phone ?: '',
+                'members' => $members,
+                'custom_answers' => $customAnswers,
+                'source_table' => 'worker_survey_responses',
+            ];
+        });
+
+        $merged = $workerSubmissions->concat($formSubmissions)
+            ->sortByDesc(fn ($item) => $item['submitted_at'] ?? '')
+            ->values();
+
         return response()->json([
             'success' => true,
-            'source' => 'MySQL database table: survey_form',
-            'data' => $submissions,
+            'source' => 'MySQL database tables: worker_survey_responses & survey_form',
+            'data' => $merged,
         ]);
     }
 

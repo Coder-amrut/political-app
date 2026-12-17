@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import apiClient from '../../api/axios';
 import { translateTree } from '../../i18n/adminTranslations';
 import InteractiveGeographicMap from '../../components/InteractiveGeographicMap';
+import ResponsiveSelect from '../../components/ResponsiveSelect';
 
 const electionCategories = [
   { id: 'ALL', labelMr: 'सर्व निवडणुका', labelEn: 'All Elections', icon: '🗳️' },
@@ -781,7 +782,57 @@ function ProjectCreateForm({ onCreated, language = 'en' }) {
   const [relatedAssembliesLoading, setRelatedAssembliesLoading] = useState(false);
   const [relatedAssembliesError, setRelatedAssembliesError] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [dbElections, setDbElections] = useState([]);
+  const [selectedElectionId, setSelectedElectionId] = useState('');
   const [localUnitName, setLocalUnitName] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/master-data/elections', { timeout: 15000 })
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res?.data?.data) ? res.data.data : [];
+        setDbElections(rows);
+      })
+      .catch((err) => {
+        console.error('Failed to load elections_master from DB:', err);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const mapElectionToScope = (row) => {
+    if (!row) return '';
+    const text = `${row.sub_en || ''} ${row.name_en || ''}`.toLowerCase();
+    if (text.includes('vice-presidential')) return 'VICE_PRESIDENTIAL';
+    if (text.includes('presidential')) return 'PRESIDENTIAL';
+    if (text.includes('rajya sabha')) return 'RAJYA_SABHA';
+    if (text.includes('lok sabha')) return 'LOK_SABHA';
+    if (text.includes('graduate')) return 'GRADUATE_CONSTITUENCY';
+    if (text.includes('teacher')) return 'TEACHER_CONSTITUENCY';
+    if (text.includes('local authorities')) return 'LOCAL_AUTHORITIES';
+    if (text.includes('mla quota')) return 'MLA_QUOTA';
+    if (text.includes('assembly') || text.includes('vidhan sabha')) return 'ASSEMBLY';
+    if (text.includes('municipal corporation') || text.includes('mahanagarpalika')) return 'MUNICIPAL_CORPORATION';
+    if (text.includes('municipal council') || text.includes('nagar parishad') || text.includes('nagar panchayat')) return 'MUNICIPAL_COUNCIL';
+    if (text.includes('zilla parishad')) return 'ZILLA_PARISHAD';
+    if (text.includes('panchayat samiti')) return 'PANCHAYAT_SAMITI';
+    if (text.includes('gram panchayat')) return 'GRAM_PANCHAYAT';
+    if (text.includes('polling') || text.includes('booth')) return 'POLLING_STATION';
+    return 'DISTRICT';
+  };
+
+  const dbCategories = Array.from(
+    new Map(
+      dbElections.map((e) => [String(e.cat_id), { id: String(e.cat_id), labelMr: e.cat_mr, labelEn: e.cat_en }])
+    ).values()
+  );
+
+  const filteredDbElections = dbElections.filter(
+    (e) => selectedCategory === 'ALL' || String(e.cat_id) === String(selectedCategory)
+  );
+
+  const selectedDbElection = dbElections.find((e) => String(e.election_id) === String(selectedElectionId)) || null;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -1308,62 +1359,94 @@ function ProjectCreateForm({ onCreated, language = 'en' }) {
         {isMr ? 'निवडणूक स्तर व कार्यक्षेत्र' : 'ELECTION TYPE & GEOGRAPHY'} <span style={{ color: '#d92d20' }}>*</span>
       </div>
       <p style={{ ...style.muted, marginTop: 0, marginBottom: 12, fontSize: 12.5 }}>
-        {isMr ? 'हा प्रकल्प कोणत्या निवडणुकीसाठी आहे? खालील योग्य पर्याय निवडा:' : 'Which election or territory does this project cover? Select from below:'}
+        {isMr ? 'हा प्रकल्प कोणत्या निवडणुकीसाठी आहे? डेटाबेसमधून स्तर आणि निवडणूक प्रकार निवडा:' : 'Select election level and type from the database:'}
       </p>
 
-      {/* Category Filter Pills */}
-      <div className="project-election-categories">
-        {electionCategories.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            className={`project-election-cat-btn ${selectedCategory === cat.id ? 'active' : ''}`}
-            onClick={() => setSelectedCategory(cat.id)}
-          >
-            <span>{cat.icon}</span>
-            <span>{isMr ? cat.labelMr : cat.labelEn}</span>
-          </button>
-        ))}
-      </div>
+      {/* Clean Dropdown Selectors from elections_master DB */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+          gap: 12,
+          padding: 14,
+          background: '#f8fafc',
+          border: '1.5px solid #cbd5e1',
+          borderRadius: 12,
+        }}
+      >
+        <div style={{ minWidth: 0 }}>
+          <label style={{ display: 'block', fontSize: 12, fontWeight: 750, color: '#334155', marginBottom: 6 }}>
+            {isMr ? '१. निवडणूक स्तर (Level)' : '1. Election Level'}
+          </label>
+          <ResponsiveSelect
+            value={selectedCategory}
+            onChange={(e) => {
+              setSelectedCategory(e.target.value);
+              setSelectedElectionId('');
+              resetScope('');
+            }}
+            isMr={isMr}
+            placeholder={isMr ? '🗳️ सर्व निवडणूक स्तर' : '🗳️ All Election Levels'}
+            menuMaxHeight="42vh"
+            selectStyle={{
+              height: 40,
+              padding: '0 12px',
+              borderRadius: 8,
+              border: '1.5px solid #cbd5e1',
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+            options={[
+              { value: 'ALL', label: isMr ? '🗳️ सर्व निवडणूक स्तर' : '🗳️ All Election Levels' },
+              ...dbCategories.map((cat) => ({
+                value: cat.id,
+                label: isMr ? cat.labelMr : cat.labelEn,
+              })),
+            ]}
+          />
+        </div>
 
-      {/* 16 Clean Election Containers (WITHOUT DESCRIPTIONS, STRICTLY SINGLE LANGUAGE) */}
-      <div role="radiogroup" aria-label="Geographic scope" className="project-geo-grid" style={{ width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
-        {scopes
-          .filter((option) => selectedCategory === 'ALL' || option.category === selectedCategory)
-          .map((option) => {
-            const isSelected = scope === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => resetScope(option.value)}
-                className={`project-geo-card ${isSelected ? 'selected' : ''}`}
-              >
-                <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span
-                    aria-hidden="true"
-                    className={`project-geo-radio ${isSelected ? 'selected' : ''}`}
-                  />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
-                      <span style={{ fontSize: 16 }}>{option.icon}</span>
-                      <span style={{ fontSize: 11, fontWeight: 800, padding: '1px 6px', borderRadius: 4, background: isSelected ? '#dbeafe' : '#f1f5f9', color: isSelected ? '#1d4ed8' : '#475569' }}>
-                        {isMr ? `क्र. ${option.numberMr}` : `#${option.numberEn}`}
-                      </span>
-                      <span style={{ fontSize: 10.5, fontWeight: 650, padding: '1px 6px', borderRadius: 10, background: '#f8fafc', color: '#64748b', border: '1px solid #e2e8f0' }}>
-                        {isMr ? option.levelBadgeMr : option.levelBadgeEn}
-                      </span>
-                    </div>
-                    <div className="project-geo-title" style={{ fontSize: 13.5, fontWeight: 750, color: isSelected ? '#1e40af' : '#0f172a' }}>
-                      {isMr ? option.titleMr : option.titleEn}
-                    </div>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+        <div style={{ minWidth: 0 }}>
+          <label style={{ display: 'block', fontSize: 12, fontWeight: 750, color: '#334155', marginBottom: 6 }}>
+            {isMr ? '२. निवडणूक प्रकार (Election Type) *' : '2. Election Type *'}
+          </label>
+          <ResponsiveSelect
+            value={selectedElectionId}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSelectedElectionId(val);
+              const found = dbElections.find((item) => String(item.election_id) === String(val));
+              resetScope(mapElectionToScope(found));
+            }}
+            isMr={isMr}
+            placeholder={
+              isMr
+                ? `-- निवडणूक प्रकार निवडा (${filteredDbElections.length}) --`
+                : `-- Select Election Type (${filteredDbElections.length}) --`
+            }
+            menuMaxHeight="42vh"
+            selectStyle={{
+              height: 40,
+              padding: '0 12px',
+              borderRadius: 8,
+              border: '1.5px solid #cbd5e1',
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+            options={[
+              {
+                value: '',
+                label: isMr
+                  ? `-- निवडणूक प्रकार निवडा (${filteredDbElections.length}) --`
+                  : `-- Select Election Type (${filteredDbElections.length}) --`,
+              },
+              ...filteredDbElections.map((item) => ({
+                value: String(item.election_id),
+                label: isMr ? `${item.name_mr} (${item.sub_mr})` : `${item.name_en} (${item.sub_en})`,
+              })),
+            ]}
+          />
+        </div>
       </div>
     </section>
 
@@ -1371,7 +1454,7 @@ function ProjectCreateForm({ onCreated, language = 'en' }) {
       {/* Active Election Details Banner */}
       {(() => {
         const activeOpt = scopes.find((s) => s.value === scope);
-        if (!activeOpt) return null;
+        if (!activeOpt && !selectedDbElection) return null;
         return (
           <div style={{
             padding: '12px 16px',
@@ -1382,16 +1465,29 @@ function ProjectCreateForm({ onCreated, language = 'en' }) {
             boxShadow: '0 2px 6px rgba(16, 185, 129, 0.08)'
           }}>
             <div style={{ fontSize: 14, fontWeight: 800, color: '#166534', display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-              <span>{activeOpt.icon}</span>
-              <span>{isMr ? activeOpt.titleMr : activeOpt.titleEn}</span>
+              <span>{activeOpt?.icon || '🗳️'}</span>
+              <span>
+                {selectedDbElection
+                  ? (isMr ? selectedDbElection.name_mr : selectedDbElection.name_en)
+                  : (isMr ? activeOpt.titleMr : activeOpt.titleEn)}
+              </span>
               <span style={{ fontSize: 11, background: '#dcfce7', color: '#15803d', padding: '1px 7px', borderRadius: 6, fontWeight: 700 }}>
                 {isMr ? 'निवडलेली निवडणूक ✓' : 'Selected Election ✓'}
               </span>
             </div>
             <div style={{ fontSize: 12.5, color: '#15803d', marginTop: 4, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-              <span>📍 <strong>{isMr ? 'स्तर:' : 'Level:'}</strong> {isMr ? activeOpt.levelMr : activeOpt.levelEn}</span>
-              <span>👥 <strong>{isMr ? 'मतदार:' : 'Voters:'}</strong> {isMr ? activeOpt.votersMr : activeOpt.votersEn}</span>
-              <span>🎖️ <strong>{isMr ? 'प्रतिनिधी:' : 'Representative:'}</strong> {isMr ? activeOpt.repMr : activeOpt.repEn}</span>
+              <span>
+                📍 <strong>{isMr ? 'स्तर:' : 'Level:'}</strong>{' '}
+                {selectedDbElection
+                  ? (isMr ? `${selectedDbElection.cat_mr} • ${selectedDbElection.sub_mr}` : `${selectedDbElection.cat_en} • ${selectedDbElection.sub_en}`)
+                  : (isMr ? activeOpt.levelMr : activeOpt.levelEn)}
+              </span>
+              {activeOpt && (
+                <>
+                  <span>👥 <strong>{isMr ? 'मतदार:' : 'Voters:'}</strong> {isMr ? activeOpt.votersMr : activeOpt.votersEn}</span>
+                  <span>🎖️ <strong>{isMr ? 'प्रतिनिधी:' : 'Representative:'}</strong> {isMr ? activeOpt.repMr : activeOpt.repEn}</span>
+                </>
+              )}
             </div>
           </div>
         );

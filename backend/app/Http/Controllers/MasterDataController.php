@@ -15,6 +15,24 @@ use Illuminate\Support\Facades\DB;
 class MasterDataController extends Controller
 {
     /**
+     * GET /api/master-data/elections
+     * Return all election levels and types from elections_master.
+     */
+    public function elections(): JsonResponse
+    {
+        $rows = DB::table('elections_master')
+            ->orderBy('cat_id')
+            ->orderBy('election_id')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data'    => $rows,
+            'total'   => $rows->count(),
+        ]);
+    }
+
+    /**
      * GET /api/master-data/states
      * Return available states. All columns are returned to preserve optional
      * localized state-name columns if they exist in the imported table.
@@ -313,7 +331,7 @@ class MasterDataController extends Controller
     {
         $validated = $request->validate([
             'page'     => ['sometimes', 'integer', 'min:1'],
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:5000'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:60000'],
         ]);
 
         $defaultPerPage = ($request->filled('taluka_code') || $request->filled('taluka_codes')) ? 2000 : 100;

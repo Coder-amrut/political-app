@@ -128,11 +128,15 @@ export default function ResponsiveSelect({
           padding: 0,
         }}
       >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
+        {options.length <= 500
+          ? options.map((opt, idx) => (
+              <option key={`${opt.value}-${idx}`} value={opt.value}>
+                {opt.label}
+              </option>
+            ))
+          : selectedOption && (
+              <option value={selectedOption.value}>{selectedOption.label}</option>
+            )}
       </select>
 
       {/* Styled Touch-Friendly Trigger Button */}
@@ -301,48 +305,67 @@ export default function ResponsiveSelect({
                 {isMr ? 'कोणतेही पर्याय आढळले नाहीत' : 'No matching options'}
               </div>
             ) : (
-              filteredOptions.map((opt) => {
-                const isSelected = String(opt.value) === String(value);
-                return (
+              <>
+                {filteredOptions.slice(0, 200).map((opt, idx) => {
+                  const isSelected = String(opt.value) === String(value);
+                  return (
+                    <div
+                      key={`${opt.value}-${idx}`}
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => handleSelectOption(opt.value)}
+                      style={{
+                        padding: '11px 14px',
+                        fontSize: '13.5px',
+                        fontWeight: isSelected ? '700' : '500',
+                        color: isSelected ? '#1d4ed8' : '#334155',
+                        background: isSelected ? '#eff6ff' : 'transparent',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        borderBottom: '1px solid #f8fafc',
+                        wordBreak: 'break-word',
+                        whiteSpace: 'normal',
+                        lineHeight: 1.4,
+                        minHeight: '42px',
+                        boxSizing: 'border-box',
+                        transition: 'background 0.1s ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isSelected) e.currentTarget.style.background = '#f8fafc';
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isSelected) e.currentTarget.style.background = 'transparent';
+                      }}
+                    >
+                      <span>{opt.label}</span>
+                      {isSelected && (
+                        <span style={{ color: '#2563eb', fontWeight: '800', marginLeft: '6px' }}>
+                          ✓
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+                {filteredOptions.length > 200 && (
                   <div
-                    key={opt.value}
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => handleSelectOption(opt.value)}
                     style={{
-                      padding: '11px 14px',
-                      fontSize: '13.5px',
-                      fontWeight: isSelected ? '700' : '500',
-                      color: isSelected ? '#1d4ed8' : '#334155',
-                      background: isSelected ? '#eff6ff' : 'transparent',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      borderBottom: '1px solid #f8fafc',
-                      wordBreak: 'break-word',
-                      whiteSpace: 'normal',
-                      lineHeight: 1.4,
-                      minHeight: '42px',
-                      boxSizing: 'border-box',
-                      transition: 'background 0.1s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isSelected) e.currentTarget.style.background = '#f8fafc';
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isSelected) e.currentTarget.style.background = 'transparent';
+                      padding: '8px 12px',
+                      textAlign: 'center',
+                      fontSize: '11px',
+                      fontWeight: '600',
+                      color: '#64748b',
+                      background: '#f8fafc',
+                      borderTop: '1px solid #e2e8f0',
                     }}
                   >
-                    <span>{opt.label}</span>
-                    {isSelected && (
-                      <span style={{ color: '#2563eb', fontWeight: '800', marginLeft: '6px' }}>
-                        ✓
-                      </span>
-                    )}
+                    {isMr
+                      ? `एकूण ${filteredOptions.length.toLocaleString('en-IN')} पैकी पहिले २०० दाखवत आहे — शोधण्यासाठी वर टाइप करा`
+                      : `Showing top 200 of ${filteredOptions.length.toLocaleString('en-IN')} — type above to search all`}
                   </div>
-                );
-              })
+                )}
+              </>
             )}
           </div>
         </div>

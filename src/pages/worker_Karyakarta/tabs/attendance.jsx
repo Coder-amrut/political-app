@@ -504,7 +504,7 @@ export default function AttendanceTab({
                 <button
                   type="button"
                   className="karyakarta-btn karyakarta-btn-secondary"
-                  onClick={onRePunchOut}
+                  onClick={handlePunchOut}
                   style={{ width: '100%', padding: '10px', fontSize: '12px' }}
                 >
                   <RefreshCw size={14} />

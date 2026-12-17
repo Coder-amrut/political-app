@@ -9,6 +9,11 @@ export const loginUser = async (credentials) => {
   return response.data;
 };
 
+export const devLoginUser = async (role) => {
+  const response = await apiClient.post('/auth/dev-login', { role });
+  return response.data;
+};
+
 export const registerUser = async (userData) => {
   const response = await apiClient.post('/auth/register', {
     role: 'WORKER',

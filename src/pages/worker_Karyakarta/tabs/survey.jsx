@@ -14,6 +14,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { workerApi } from '../workerApi';
+import ResponsiveSelect from '../../../components/ResponsiveSelect';
 
 const DEFAULT_CASTES = [
   { id: 1, name: 'मराठा', mr: 'मराठा', en: 'Maratha', category: 'OPEN' },
@@ -68,6 +69,7 @@ export default function SurveyTab({
   checkDuplicateField,
   surveyDuplicateWarning,
   setSurveyDuplicateWarning,
+  onRefreshSurveys,
 }) {
   const isMarathi = language === 'mr' || isMr;
   const activeSurveys = surveysList;
@@ -461,8 +463,7 @@ export default function SurveyTab({
                   <label>
                     <span>🏷️</span> {isMarathi ? 'व्यक्तीची जात / प्रवर्ग' : 'Person Caste / Category'} <span style={{ color: '#ef4444' }}>*</span>
                   </label>
-                  <select
-                    required
+                  <ResponsiveSelect
                     value={surveyFormData.caste || ''}
                     onChange={(e) => {
                       const selectedVal = e.target.value;
@@ -475,20 +476,20 @@ export default function SurveyTab({
                         members: (prev.members || []).map((m, i) => (i === 0 && !m.caste ? { ...m, caste: selectedVal } : m))
                       }));
                     }}
-                  >
-                    <option value="">{isMarathi ? '-- जात निवडा (Select Caste) --' : '-- Select Caste --'}</option>
-                    {castesList.map((c) => {
-                      const val = c.caste_name_mr || c.name;
-                      const label = isMarathi
-                        ? `${c.caste_name_mr || c.mr || val} (${c.category || 'General'})`
-                        : `${c.caste_name_en || c.en || val} (${c.category || 'General'})`;
-                      return (
-                        <option key={c.id || val} value={val}>
-                          {label}
-                        </option>
-                      );
-                    })}
-                  </select>
+                    isMr={isMarathi}
+                    placeholder={isMarathi ? '-- जात निवडा (Select Caste) --' : '-- Select Caste --'}
+                    menuMaxHeight="40vh"
+                    options={[
+                      { value: '', label: isMarathi ? '-- जात निवडा (Select Caste) --' : '-- Select Caste --' },
+                      ...castesList.map((c) => {
+                        const val = c.caste_name_mr || c.name;
+                        const label = isMarathi
+                          ? `${c.caste_name_mr || c.mr || val} (${c.category || 'General'})`
+                          : `${c.caste_name_en || c.en || val} (${c.category || 'General'})`;
+                        return { value: val, label };
+                      }),
+                    ]}
+                  />
                   {surveyFormData.caste === 'इतर' && (
                     <input
                       type="text"
@@ -634,36 +635,40 @@ export default function SurveyTab({
                             <label>
                               {isMarathi ? 'नातेसंबंध' : 'Relation'}
                             </label>
-                            <select
+                            <ResponsiveSelect
                               value={member.relation}
                               onChange={(e) => handleWorkerMemberChange(member.id, 'relation', e.target.value)}
-                            >
-                              {RELATION_OPTIONS.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {isMarathi ? opt.mr : opt.en}
-                                </option>
-                              ))}
-                            </select>
+                              isMr={isMarathi}
+                              placeholder={isMarathi ? 'नातेसंबंध निवडा' : 'Select Relation'}
+                              menuMaxHeight="40vh"
+                              options={RELATION_OPTIONS.map((opt) => ({
+                                value: opt.value,
+                                label: isMarathi ? opt.mr : opt.en,
+                              }))}
+                            />
                           </div>
 
                           <div className="worker-form-field">
                             <label>
                               🏷️ {isMarathi ? 'जात (Caste)' : 'Caste'}
                             </label>
-                            <select
+                            <ResponsiveSelect
                               value={member.caste || surveyFormData.caste || ''}
                               onChange={(e) => handleWorkerMemberChange(member.id, 'caste', e.target.value)}
-                            >
-                              <option value="">{isMarathi ? '-- जात निवडा --' : '-- Select Caste --'}</option>
-                              {castesList.map((c) => {
-                                const val = c.caste_name_mr || c.name;
-                                return (
-                                  <option key={c.id || val} value={val}>
-                                    {isMarathi ? `${c.caste_name_mr || c.mr || val} (${c.category || 'General'})` : `${c.caste_name_en || c.en || val} (${c.category || 'General'})`}
-                                  </option>
-                                );
-                              })}
-                            </select>
+                              isMr={isMarathi}
+                              placeholder={isMarathi ? '-- जात निवडा --' : '-- Select Caste --'}
+                              menuMaxHeight="40vh"
+                              options={[
+                                { value: '', label: isMarathi ? '-- जात निवडा --' : '-- Select Caste --' },
+                                ...castesList.map((c) => {
+                                  const val = c.caste_name_mr || c.name;
+                                  return {
+                                    value: val,
+                                    label: isMarathi ? `${c.caste_name_mr || c.mr || val} (${c.category || 'General'})` : `${c.caste_name_en || c.en || val} (${c.category || 'General'})`,
+                                  };
+                                }),
+                              ]}
+                            />
                           </div>
 
                           <div className="worker-form-field">
@@ -695,13 +700,16 @@ export default function SurveyTab({
                             <label>
                               {isMarathi ? 'मतदार ओळखपत्र आहे का?' : 'Has Voter ID?'}
                             </label>
-                            <select
+                            <ResponsiveSelect
                               value={member.has_voter_id}
                               onChange={(e) => handleWorkerMemberChange(member.id, 'has_voter_id', e.target.value)}
-                            >
-                              <option value="YES">{isMarathi ? 'होय' : 'Yes'}</option>
-                              <option value="NO">{isMarathi ? 'नाही' : 'No'}</option>
-                            </select>
+                              isMr={isMarathi}
+                              menuMaxHeight="35vh"
+                              options={[
+                                { value: 'YES', label: isMarathi ? 'होय' : 'Yes' },
+                                { value: 'NO', label: isMarathi ? 'नाही' : 'No' },
+                              ]}
+                            />
                           </div>
 
                           {member.has_voter_id === 'YES' && (
@@ -1175,6 +1183,27 @@ export default function SurveyTab({
           <ClipboardCheck size={16} />
           <span>{isMarathi ? `वाटप केलेले अधिकृत फॉर्म (${surveysList.length})` : `Allocated Forms (${surveysList.length})`}</span>
         </button>
+        {typeof onRefreshSurveys === 'function' && (
+          <button
+            type="button"
+            onClick={onRefreshSurveys}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '0.6rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid #cbd5e1',
+              background: '#ffffff',
+              color: '#1e293b',
+              fontWeight: 700,
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+            }}
+          >
+            🔄 <span>{isMarathi ? 'रिफ्रेश करा' : 'Refresh'}</span>
+          </button>
+        )}
 
         <button
           type="button"

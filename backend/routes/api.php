@@ -84,6 +84,9 @@ Route::middleware('auth:sanctum')->group(function () {
 // can load their options before the user has an authenticated session.
 // ---------------------------------------------------------------------------
 Route::prefix('master-data')->group(function () {
+    // GET /api/master-data/elections
+    Route::get('/elections', [MasterDataController::class, 'elections']);
+
     // GET /api/master-data/states
     Route::get('/states', [MasterDataController::class, 'states']);
 

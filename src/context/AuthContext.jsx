@@ -27,8 +27,23 @@ export function AuthProvider({ children }) {
     if (token && token.startsWith('demo_token_')) {
       try {
         const cached = localStorage.getItem('worker_cached_user');
-        if (cached) {
-          setUser(JSON.parse(cached));
+        const parsed = cached ? JSON.parse(cached) : null;
+        const isAdminDemo = token === 'demo_token_admin' || parsed?.role === 'ADMIN' || parsed?.roles?.includes('ADMIN');
+        const targetRole = isAdminDemo ? 'ADMIN' : 'WORKER';
+        try {
+          const devRes = await authService.devLoginUser(targetRole);
+          if (devRes?.token && devRes?.user) {
+            setToken(devRes.token);
+            setUser(devRes.user);
+            localStorage.setItem('worker_cached_user', JSON.stringify(devRes.user));
+            setLoading(false);
+            return;
+          }
+        } catch {
+          // Backend offline (e.g. static Vercel preview) — keep cached offline demo session
+        }
+        if (parsed) {
+          setUser(parsed);
           setLoading(false);
           return;
         }

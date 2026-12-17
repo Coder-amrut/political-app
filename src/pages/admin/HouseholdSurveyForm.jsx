@@ -134,6 +134,32 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
   const [scopeFilter, setScopeFilter] = useState('ALL');
   const [selectedProject, setSelectedProject] = useState(null);
 
+  // Submitted Survey Responses State (`worker_survey_responses` + `survey_form`)
+  const [submissionsList, setSubmissionsList] = useState([]);
+  const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+  const [responsesSearch, setResponsesSearch] = useState('');
+  const [responsesFormFilter, setResponsesFormFilter] = useState('ALL');
+  const [selectedResponseDetail, setSelectedResponseDetail] = useState(null);
+  const [showNavMenu, setShowNavMenu] = useState(false);
+
+  const fetchSubmissions = async () => {
+    setLoadingSubmissions(true);
+    try {
+      const { data } = await apiClient.get('/admin/survey-forms/submissions');
+      if (data?.success && Array.isArray(data.data)) {
+        setSubmissionsList(data.data);
+      }
+    } catch (err) {
+      console.warn('Could not load survey submissions:', err?.message);
+    } finally {
+      setLoadingSubmissions(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSubmissions();
+  }, []);
+
   // Published Forms Table State (`published_forms` in DB)
   const [publishedFormsList, setPublishedFormsList] = useState([]);
   const [loadingPublishedForms, setLoadingPublishedForms] = useState(true);
@@ -1134,141 +1160,233 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
       </div>
 
       {/* ============================================================== */}
-      {/* 2. THE 3 PROPER BUTTONS BAR                                    */}
-      {/*    1) PUBLISHED FORMS & USER ACCESS                            */}
-      {/*    2) CREATE / EDIT FORM                                       */}
-      {/*    3) OTHER PROJECTS / FORMS                                   */}
+      {/* 2. COMPACT HEADER BAR WITH 3-DOT MENU (⋮)                      */}
       {/* ============================================================== */}
       <div
-        className="fb-2tab-grid"
         style={{
+          position: 'relative',
           background: '#ffffff',
           borderRadius: '14px',
           border: '1.5px solid #e2e8f0',
-          padding: '16px 18px',
+          padding: '10px 14px',
           boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
         }}
       >
-        {/* ROW 1 - TAB 1: PUBLISHED FORMS & ACCESS (TABLE VIEW) */}
-        <button
-          type="button"
-          onClick={() => {
-            fetchPublishedForms();
-            setActiveView('published');
-          }}
-          className={activeView === 'published' ? 'fb-tab-3d-active' : 'fb-tab-3d-inactive'}
-          style={{
-            padding: '12px 20px',
-            fontSize: '13.5px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            width: '100%',
-          }}
-        >
-          <span style={{ fontSize: '16px' }}>🚀</span>
-          <span>{isMr ? 'प्रकाशित फॉर्म व ॲक्सेस (Published Forms)' : 'Published Forms & Access'}</span>
-          <span
-            style={{
-              background: activeView === 'published' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
-              color: activeView === 'published' ? '#ffffff' : '#334155',
-              padding: '2px 8px',
-              borderRadius: '999px',
-              fontSize: '11.5px',
-              fontWeight: '800',
-              marginLeft: '4px',
-            }}
-          >
-            {publishedFormsList.length}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', fontSize: '14px', color: '#0f172a', minWidth: 0 }}>
+          <span>
+            {activeView === 'published' && '🚀'}
+            {activeView === 'builder' && '✏️'}
+            {(activeView === 'responses' || activeView === 'response_detail') && '📋'}
+            {activeView === 'all_forms' && '📂'}
           </span>
-        </button>
-
-        {/* ROW 1 - TAB 2: CREATE / EDIT FORM */}
-        <button
-          type="button"
-          onClick={() => {
-            if (!selectedProject && !isNewForm && !editingPublishedForm) {
-              handleCreateNewForm();
-            } else {
-              setActiveView('builder');
-            }
-          }}
-          className={activeView === 'builder' ? 'fb-tab-3d-active' : 'fb-tab-3d-inactive'}
-          style={{
-            padding: '12px 20px',
-            fontSize: '13.5px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            width: '100%',
-          }}
-        >
-          <span style={{ fontSize: '16px' }}>✏️</span>
-          <span>{isMr ? 'फॉर्म तयार करा / रचना (Create Form)' : 'Create / Edit Form'}</span>
-        </button>
-
-        {/* ROW 2 - TAB 1: OTHER PROJECTS / FORMS */}
-        <button
-          type="button"
-          onClick={() => setActiveView('all_forms')}
-          className={activeView === 'all_forms' ? 'fb-tab-3d-active' : 'fb-tab-3d-inactive'}
-          style={{
-            padding: '12px 20px',
-            fontSize: '13.5px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            width: '100%',
-          }}
-        >
-          <span style={{ fontSize: '16px' }}>📂</span>
-          <span>{isMr ? 'इतर प्रकल्प फॉर्म (Other Forms)' : 'Other Project Forms'}</span>
-          <span
-            style={{
-              background: activeView === 'all_forms' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
-              color: activeView === 'all_forms' ? '#ffffff' : '#334155',
-              padding: '2px 8px',
-              borderRadius: '999px',
-              fontSize: '11.5px',
-              fontWeight: '800',
-              marginLeft: '4px',
-            }}
-          >
-            {projectsList.length}
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {activeView === 'published' && (isMr ? `प्रकाशित फॉर्म व ॲक्सेस (${publishedFormsList.length})` : `Published Forms & Access (${publishedFormsList.length})`)}
+            {activeView === 'builder' && (isMr ? 'नवीन फॉर्म तयार करा' : 'Create / Edit Form')}
+            {(activeView === 'responses' || activeView === 'response_detail') && (isMr ? `भरलेले सर्व्हे (${submissionsList.length})` : `Filled Responses (${submissionsList.length})`)}
+            {activeView === 'all_forms' && (isMr ? `इतर प्रकल्प फॉर्म (${projectsList.length})` : `Other Project Forms (${projectsList.length})`)}
           </span>
-        </button>
+        </div>
 
-        {/* ROW 2 - TAB 2: ACTION TRIGGER: PUBLISH FORM (3D WHITE BUTTON) */}
         <button
           type="button"
-          disabled={!selectedProject || publishingForm}
-          onClick={() => {
-            if (selectedProject) {
-              setShowPublishModal(true);
-            } else {
-              alert(isMr ? 'कृपया आधी प्रकल्प निवडा किंवा तयार करा.' : 'Please select or create a project first.');
-            }
-          }}
-          className="fb-tab-3d-inactive"
+          onClick={() => setShowNavMenu((prev) => !prev)}
+          aria-label="Open Survey Options Menu"
           style={{
-            padding: '12px 20px',
-            fontSize: '13.5px',
-            display: 'flex',
+            width: '38px',
+            height: '38px',
+            borderRadius: '10px',
+            border: '1.5px solid #cbd5e1',
+            background: showNavMenu ? '#eff6ff' : '#f8fafc',
+            color: '#0f172a',
+            fontSize: '20px',
+            fontWeight: '900',
+            lineHeight: 1,
+            display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '8px',
-            width: '100%',
-            opacity: selectedProject ? 1 : 0.65,
-            cursor: selectedProject ? 'pointer' : 'not-allowed',
+            cursor: 'pointer',
+            flexShrink: 0,
           }}
-          title={!selectedProject ? (isMr ? 'कृपया आधी प्रकल्प निवडा' : 'Please select a project first') : ''}
         >
-          <span style={{ fontSize: '17px' }}>🚀</span>
-          <span>{isMr ? 'फॉर्म प्रकाशित करा (Publish Form)' : 'Publish Form'}</span>
+          ⋮
         </button>
+
+        {showNavMenu && (
+          <>
+            <div
+              onClick={() => setShowNavMenu(false)}
+              style={{ position: 'fixed', inset: 0, zIndex: 998 }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 6px)',
+                right: 0,
+                width: 'min(320px, calc(100vw - 32px))',
+                background: '#ffffff',
+                border: '1.5px solid #cbd5e1',
+                borderRadius: '12px',
+                boxShadow: '0 14px 30px rgba(15, 23, 42, 0.16)',
+                padding: '6px',
+                zIndex: 999,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  fetchPublishedForms();
+                  setActiveView('published');
+                  setShowNavMenu(false);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: activeView === 'published' ? '#eff6ff' : 'transparent',
+                  color: activeView === 'published' ? '#1d4ed8' : '#1e293b',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span>🚀 {isMr ? 'प्रकाशित फॉर्म व ॲक्सेस' : 'Published Forms & Access'}</span>
+                <span style={{ background: '#e2e8f0', color: '#334155', padding: '1px 7px', borderRadius: '999px', fontSize: '11px', fontWeight: '800' }}>
+                  {publishedFormsList.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!selectedProject && !isNewForm && !editingPublishedForm) {
+                    handleCreateNewForm();
+                  } else {
+                    setActiveView('builder');
+                  }
+                  setShowNavMenu(false);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: activeView === 'builder' ? '#eff6ff' : 'transparent',
+                  color: activeView === 'builder' ? '#1d4ed8' : '#1e293b',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span>✏️ {isMr ? 'नवीन फॉर्म तयार करा' : 'Create / Edit Form'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  fetchSubmissions();
+                  setActiveView('responses');
+                  setShowNavMenu(false);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: activeView === 'responses' || activeView === 'response_detail' ? '#eff6ff' : 'transparent',
+                  color: activeView === 'responses' || activeView === 'response_detail' ? '#1d4ed8' : '#1e293b',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span>📋 {isMr ? 'भरलेले सर्व्हे' : 'Filled Responses'}</span>
+                <span style={{ background: '#e2e8f0', color: '#334155', padding: '1px 7px', borderRadius: '999px', fontSize: '11px', fontWeight: '800' }}>
+                  {submissionsList.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView('all_forms');
+                  setShowNavMenu(false);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: activeView === 'all_forms' ? '#eff6ff' : 'transparent',
+                  color: activeView === 'all_forms' ? '#1d4ed8' : '#1e293b',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span>📂 {isMr ? 'इतर प्रकल्प फॉर्म (Other Forms)' : 'Other Project Forms'}</span>
+                <span style={{ background: '#e2e8f0', color: '#334155', padding: '1px 7px', borderRadius: '999px', fontSize: '11px', fontWeight: '800' }}>
+                  {projectsList.length}
+                </span>
+              </button>
+
+              <div style={{ height: '1px', background: '#e2e8f0', margin: '2px 4px' }} />
+
+              <button
+                type="button"
+                disabled={!selectedProject || publishingForm}
+                onClick={() => {
+                  setShowNavMenu(false);
+                  if (selectedProject) {
+                    setShowPublishModal(true);
+                  } else {
+                    alert(isMr ? 'कृपया आधी प्रकल्प निवडा किंवा तयार करा.' : 'Please select or create a project first.');
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: 'transparent',
+                  color: selectedProject ? '#047857' : '#94a3b8',
+                  fontSize: '13px',
+                  fontWeight: '750',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: selectedProject ? 'pointer' : 'not-allowed',
+                  textAlign: 'left',
+                }}
+              >
+                <span>🚀 {isMr ? 'फॉर्म प्रकाशित करा' : 'Publish Form'}</span>
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {/* ============================================================== */}
@@ -1397,7 +1515,7 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                   fontSize: '13.5px',
                 }}
               >
-                ✏️ {isMr ? 'नवीन फॉर्म तयार करा (+ Create Form)' : '+ Create New Form'}
+                ✏️ {isMr ? '+ नवीन फॉर्म तयार करा' : '+ Create New Form'}
               </button>
             </div>
           ) : (
@@ -1409,9 +1527,9 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                 <thead>
                   <tr style={{ color: '#475569', fontSize: '12.5px', fontWeight: '800', textAlign: 'left', textTransform: 'uppercase' }}>
                     <th style={{ padding: '0 16px 8px' }}>{isMr ? 'फॉर्म नाव व प्रकल्प' : 'Form Title & Project'}</th>
-                    <th style={{ padding: '0 16px 8px' }}>{isMr ? 'व्याप्ती (Scope)' : 'Scope'}</th>
-                    <th style={{ padding: '0 16px 8px' }}>{isMr ? 'ॲक्सेस असलेले अधिकारी' : 'Assigned Users (Officers)'}</th>
-                    <th style={{ padding: '0 16px 8px' }}>{isMr ? 'स्थिती (Status)' : 'Status'}</th>
+                    <th style={{ padding: '0 16px 8px' }}>{isMr ? 'व्याप्ती' : 'Scope'}</th>
+                    <th style={{ padding: '0 16px 8px' }}>{isMr ? 'ॲक्सेस असलेले अधिकारी' : 'Assigned Officers'}</th>
+                    <th style={{ padding: '0 16px 8px' }}>{isMr ? 'स्थिती' : 'Status'}</th>
                     <th style={{ padding: '0 16px 8px', textAlign: 'right', minWidth: '310px' }}>{isMr ? 'कृती / ॲक्सेस' : 'Actions'}</th>
                   </tr>
                 </thead>
@@ -1550,14 +1668,14 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                                 }}
                               >
                                 <option value="PUBLISHED">● {isMr ? 'प्रकाशित (PUBLISHED)' : 'PUBLISHED'}</option>
-                                <option value="ACTIVE">● {isMr ? 'सक्रिय (ACTIVE)' : 'ACTIVE'}</option>
-                                <option value="INACTIVE">● {isMr ? 'निष्क्रिय (INACTIVE)' : 'INACTIVE'}</option>
-                                <option value="DRAFT">● {isMr ? 'मसुदा (DRAFT)' : 'DRAFT'}</option>
-                                <option value="CLOSED">● {isMr ? 'बंद (CLOSED)' : 'CLOSED'}</option>
+                                <option value="ACTIVE">● {isMr ? 'सक्रिय' : 'ACTIVE'}</option>
+                                <option value="INACTIVE">● {isMr ? 'निष्क्रिय' : 'INACTIVE'}</option>
+                                <option value="DRAFT">● {isMr ? 'मसुदा' : 'DRAFT'}</option>
+                                <option value="CLOSED">● {isMr ? 'बंद' : 'CLOSED'}</option>
                               </select>
 
                               {statusUpdatingId === pForm.id && (
-                                <span style={{ fontSize: '12px' }} title="Updating in DB...">⏳</span>
+                                <span style={{ fontSize: '12px' }} title="Updating...">⏳</span>
                               )}
                             </div>
 
@@ -1618,6 +1736,34 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                               <span>{isMr ? 'लिंक' : 'Link'}</span>
                             </button>
 
+                            {/* VIEW SUBMITTED RESPONSES FOR THIS FORM */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResponsesFormFilter(String(pForm.id));
+                                fetchSubmissions();
+                                setActiveView('responses');
+                              }}
+                              className="fb-btn-3d-secondary"
+                              style={{
+                                padding: '6.5px 10px',
+                                fontSize: '12px',
+                                fontWeight: '750',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                color: '#047857',
+                                whiteSpace: 'nowrap',
+                              }}
+                              title={isMr ? 'या फॉर्मचा भरलेला डेटा पहा' : 'View Filled Responses'}
+                            >
+                              <span>📋</span>
+                              <span>
+                                {isMr ? 'डेटा' : 'Responses'} (
+                                {submissionsList.filter((s) => String(s.published_form_id || '') === String(pForm.id)).length})
+                              </span>
+                            </button>
+
                             {/* PROMINENT COMPACT BUTTON: GIVE / MANAGE USER ACCESS */}
                             <button
                               type="button"
@@ -1632,7 +1778,7 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                                 gap: '5px',
                                 whiteSpace: 'nowrap',
                               }}
-                              title={isMr ? 'अधिकाऱ्यांना ॲक्सेस द्या किंवा व्यवस्थापित करा' : 'Manage Officers Access'}
+                              title={isMr ? 'अधिकाऱ्यांना ॲक्सेस द्या' : 'Manage Officers Access'}
                             >
                               <span>👥</span>
                               <span>{isMr ? 'ॲक्सेस' : 'Access'}</span>
@@ -1677,7 +1823,7 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                                 color: '#059669',
                                 whiteSpace: 'nowrap',
                               }}
-                              title={isMr ? 'मोबाईल लाइव्ह प्रिव्ह्यू / डेमो' : 'Mobile Live Preview / Demo'}
+                              title={isMr ? 'मोबाईल लाइव्ह डेमो' : 'Mobile Live Demo'}
                             >
                               <span>📱</span>
                               <span>{isMr ? 'डेमो' : 'Demo'}</span>
@@ -1849,7 +1995,7 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                     </div>
                   ) : filteredUsers.length === 0 ? (
                     <div style={{ padding: '18px 12px', textAlign: 'center', color: '#64748b', fontSize: '12.5px' }}>
-                      🔍 {isMr ? 'या शोध निकषात कोणताही अधिकारी सापडला नाही' : `No officers match "${workerDropupSearch}"`}
+                      🔍 {isMr ? 'कोणताही अधिकारी सापडला नाही' : `No officers match "${workerDropupSearch}"`}
                     </div>
                   ) : (
                     filteredUsers.map((u) => (
@@ -1983,7 +2129,7 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
               }}
             >
               <span>🛠️</span>
-              <span>{isMr ? 'फॉर्म रचना व प्रश्न' : 'Form Designer'}</span>
+              <span>{isMr ? 'प्रश्न संपादित करा' : 'Edit Questions'}</span>
             </button>
 
             {/* BUTTON 2: LIVE DEMO */}
@@ -2006,8 +2152,8 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                 boxSizing: 'border-box',
               }}
             >
-              <span>📱</span>
-              <span>{isMr ? 'मोबाईल डेमो' : 'Mobile Demo'}</span>
+              <span>👁️</span>
+              <span>{isMr ? 'प्रीव्ह्यू पहा' : 'Preview Form'}</span>
             </button>
 
             {/* BUTTON 3: ADD QUESTION */}
@@ -2056,7 +2202,7 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
               }}
             >
               <span>💾</span>
-              <span>{savingForm ? (isMr ? 'सेव्ह होत आहे...' : 'Saving...') : (isMr ? 'मसुदा सेव्ह करा' : 'Save Draft')}</span>
+              <span>{savingForm ? (isMr ? 'सेव्ह होत आहे...' : 'Saving...') : (isMr ? 'सेव्ह करा' : 'Save')}</span>
             </button>
 
             {/* BUTTON 5: PUBLISH TO DB */}
@@ -2139,7 +2285,7 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <h2 style={{ margin: 0, fontSize: '16px', fontWeight: '850', color: '#0f172a' }}>
-                          {isMr ? 'सर्व्हे फॉर्म तपशील (Form Title & Identity)' : 'Form Title & Settings'}
+                          {isMr ? 'फॉर्मचे नाव आणि माहिती' : 'Form Name & Details'}
                         </h2>
                         {isNewForm ? (
                           <span style={{ fontSize: '11px', fontWeight: '800', background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', padding: '2px 8px', borderRadius: '999px' }}>
@@ -2147,14 +2293,14 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                           </span>
                         ) : editingPublishedForm ? (
                           <span style={{ fontSize: '11px', fontWeight: '800', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '2px 8px', borderRadius: '999px' }}>
-                            ✏️ {isMr ? `published_forms ID #${editingPublishedForm.id}` : `published_forms ID #${editingPublishedForm.id}`}
+                            ✏️ {isMr ? `फॉर्म #${editingPublishedForm.id}` : `Form #${editingPublishedForm.id}`}
                           </span>
                         ) : null}
                       </div>
                       <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>
                         {isMr
-                          ? 'येथे भरलेली माहिती थेट published_forms डेटाबेस टेबलमध्ये सुरक्षित सेव्ह होईल.'
-                          : 'Values configured here are saved directly into the `published_forms` database table.'}
+                          ? 'येथे भरलेली सर्व माहिती सुरक्षितपणे सेव्ह होते आणि निवडलेल्या अधिकाऱ्यांना दिसते.'
+                          : 'Everything configured here is saved securely and shown to the assigned officers.'}
                       </p>
                     </div>
                   </div>
@@ -2746,7 +2892,7 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
                     }}
                   >
                     <span>🚀</span>
-                    <span>{publishingForm ? (isMr ? 'सेव्ह व प्रकाशित होत आहे...' : 'Saving & Publishing...') : (isMr ? 'फॉर्म प्रकाशित करा (Save & Publish to DB)' : 'Save & Publish Form')}</span>
+                    <span>{publishingForm ? (isMr ? 'सेव्ह व प्रकाशित होत आहे...' : 'Saving & Publishing...') : (isMr ? 'फॉर्म प्रकाशित करा' : 'Save & Publish Form')}</span>
                   </button>
                 </div>
               </div>
@@ -3236,10 +3382,346 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
               fontSize: '14px',
             }}
           >
-            ➕ {isMr ? 'नवीन फॉर्म तयार करा (+ Create New Form)' : '+ Create New Form'}
+            ➕ {isMr ? '+ नवीन फॉर्म तयार करा' : '+ Create New Form'}
           </button>
         </div>
       )}
+
+      {/* ============================================================== */}
+      {/* VIEW 4: FILLED RESPONSES (OFFICER & CITIZEN SUBMISSIONS)       */}
+      {/* ============================================================== */}
+      {activeView === 'responses' && (
+        <div
+          style={{
+            background: '#ffffff',
+            borderRadius: '14px',
+            border: '1px solid #e2e8f0',
+            padding: '22px',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '18px',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <div>
+              <h2 style={{ margin: 0, fontSize: '17px', fontWeight: '800', color: '#0f172a' }}>
+                📋 {isMr ? 'अधिकाऱ्यांनी भरलेले सर्व्हे फॉर्म' : 'Filled Survey Responses'}
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#64748b' }}>
+                {isMr
+                  ? 'अधिकाऱ्यांनी मोबाईल अॅपमधून भरलेला सर्व डेटा थेट डेटाबेसमधून येथे दिसतो.'
+                  : 'All survey responses submitted by assigned officers are loaded directly from the database.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={fetchSubmissions}
+              disabled={loadingSubmissions}
+              className="fb-btn-3d-secondary"
+              style={{ padding: '8px 16px', fontSize: '12.5px' }}
+            >
+              🔄 {loadingSubmissions ? (isMr ? 'लोड होत आहे...' : 'Loading...') : (isMr ? 'रिफ्रेश करा' : 'Refresh')}
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', marginBottom: '16px' }}>
+            <input
+              type="text"
+              value={responsesSearch}
+              onChange={(e) => setResponsesSearch(e.target.value)}
+              placeholder={isMr ? '🔍 नाव, मोबाईल, अधिकारी किंवा जात शोधा...' : '🔍 Search citizen, phone, officer, caste...'}
+              style={{
+                padding: '9px 12px',
+                borderRadius: '8px',
+                border: '1.5px solid #cbd5e1',
+                fontSize: '13px',
+                outline: 'none',
+              }}
+            />
+            <select
+              value={responsesFormFilter}
+              onChange={(e) => setResponsesFormFilter(e.target.value)}
+              style={{
+                padding: '9px 12px',
+                borderRadius: '8px',
+                border: '1.5px solid #cbd5e1',
+                fontSize: '13px',
+                fontWeight: '600',
+                background: '#ffffff',
+                outline: 'none',
+              }}
+            >
+              <option value="ALL">{isMr ? 'सर्व फॉर्म दाखवा' : 'All Survey Forms'}</option>
+              {publishedFormsList.map((pf) => (
+                <option key={pf.id} value={String(pf.id)}>
+                  {isMr ? (pf.title_mr || pf.title_en) : (pf.title_en || pf.title_mr)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {(() => {
+            const q = responsesSearch.trim().toLowerCase();
+            const filteredSubs = submissionsList.filter((item) => {
+              if (responsesFormFilter !== 'ALL' && String(item.published_form_id || '') !== responsesFormFilter) {
+                return false;
+              }
+              if (!q) return true;
+              const memberMatch = Array.isArray(item.members) && item.members.some((m) =>
+                (m.full_name || m.name || '').toLowerCase().includes(q) ||
+                (m.member_code || '').toLowerCase().includes(q) ||
+                (m.voter_id_no || '').toLowerCase().includes(q)
+              );
+              return (
+                memberMatch ||
+                (item.citizen_name || '').toLowerCase().includes(q) ||
+                (item.phone || '').includes(q) ||
+                (item.field_worker || '').toLowerCase().includes(q) ||
+                (item.caste || '').toLowerCase().includes(q) ||
+                (item.form_title || '').toLowerCase().includes(q) ||
+                (item.address || '').toLowerCase().includes(q)
+              );
+            });
+
+            if (loadingSubmissions && filteredSubs.length === 0) {
+              return (
+                <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontSize: '13.5px' }}>
+                  {isMr ? 'सर्व्हे डेटा लोड होत आहे...' : 'Loading survey responses...'}
+                </div>
+              );
+            }
+
+            if (filteredSubs.length === 0) {
+              return (
+                <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', background: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1' }}>
+                  {isMr ? 'अद्याप कोणताही सर्व्हे फॉर्म भरलेला नाही.' : 'No filled survey responses found.'}
+                </div>
+              );
+            }
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {filteredSubs.map((sub) => {
+                  const membersArr = Array.isArray(sub.members) ? sub.members : [];
+                  const canVoteCount = membersArr.filter((m) => m.has_voter_id === 'YES' || (m.age && Number(m.age) >= 18)).length;
+                  return (
+                    <div
+                      key={sub.db_id}
+                      style={{
+                        border: '1.5px solid #e2e8f0',
+                        borderRadius: '12px',
+                        padding: '14px 16px',
+                        background: '#ffffff',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <span style={{ fontWeight: '800', fontSize: '15px', color: '#0f172a' }}>
+                              👤 {sub.citizen_name || 'नागरिक'}
+                            </span>
+                            {sub.phone && (
+                              <span style={{ fontSize: '12px', color: '#475569', background: '#f1f5f9', padding: '2px 8px', borderRadius: '999px' }}>
+                                📞 {sub.phone}
+                              </span>
+                            )}
+                            <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#1d4ed8', background: '#eff6ff', padding: '2px 8px', borderRadius: '999px' }}>
+                              📋 {sub.form_title}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#475569', marginTop: '6px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                            <span>👮 <strong>{isMr ? 'अधिकारी:' : 'Officer:'}</strong> {sub.field_worker}</span>
+                            <span>👥 <strong>{isMr ? 'एकूण सदस्य:' : 'Members:'}</strong> {membersArr.length || sub.total_matdar || 0}</span>
+                            <span style={{ color: '#047857', fontWeight: '700' }}>
+                              🗳️ {isMr ? `मतदान करू शकणारे: ${canVoteCount}` : `Can Vote: ${canVoteCount}`}
+                            </span>
+                            {sub.caste && <span>🏷️ <strong>{isMr ? 'जात:' : 'Caste:'}</strong> {sub.caste}</span>}
+                            {sub.address && <span>📍 {sub.address}</span>}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedResponseDetail(sub);
+                            setActiveView('response_detail');
+                          }}
+                          className="fb-btn-3d-primary"
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            fontSize: '12.5px',
+                            fontWeight: '750',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {isMr ? 'संपूर्ण माहिती पहा →' : 'View Full Details →'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* VIEW 5: DEDICATED FULL FAMILY SURVEY DETAIL PAGE               */}
+      {/* ============================================================== */}
+      {activeView === 'response_detail' && selectedResponseDetail && (() => {
+        const sub = selectedResponseDetail;
+        const membersArr = Array.isArray(sub.members) ? sub.members : [];
+        const totalMembers = membersArr.length || sub.total_matdar || 0;
+        const canVoteCount = membersArr.filter((m) => m.has_voter_id === 'YES' || (m.age && Number(m.age) >= 18)).length;
+        const withEpicCount = membersArr.filter((m) => m.has_voter_id === 'YES' || Boolean(m.voter_id_no)).length;
+        const customEntries = sub.custom_answers && typeof sub.custom_answers === 'object' ? Object.entries(sub.custom_answers) : [];
+
+        return (
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '14px',
+              border: '1.5px solid #cbd5e1',
+              padding: '22px',
+              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '18px',
+            }}
+          >
+            {/* Top Back Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px' }}>
+              <button
+                type="button"
+                onClick={() => setActiveView('responses')}
+                className="fb-btn-3d-secondary"
+                style={{ padding: '8px 14px', fontSize: '13px', fontWeight: '750' }}
+              >
+                ⬅️ {isMr ? 'सर्व्हे यादीकडे परत जा' : 'Back to Filled Responses'}
+              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '12px', fontWeight: '700', background: '#eff6ff', color: '#1d4ed8', padding: '4px 10px', borderRadius: '999px' }}>
+                  📋 {sub.form_title}
+                </span>
+                <span style={{ fontSize: '12px', fontWeight: '700', background: '#f1f5f9', color: '#475569', padding: '4px 10px', borderRadius: '999px' }}>
+                  #{sub.raw_id || sub.id}
+                </span>
+              </div>
+            </div>
+
+            {/* Family Head Prominent Card */}
+            <div style={{ background: 'linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%)', border: '1.5px solid #bfdbfe', borderRadius: '12px', padding: '18px' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: '800', color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px' }}>
+                👤 {isMr ? 'कुटुंब प्रमुख (Family Head)' : 'Family Head'}
+              </div>
+              <h2 style={{ margin: '0 0 10px', fontSize: '20px', fontWeight: '850', color: '#0f172a' }}>
+                {sub.citizen_name || 'नागरिक'}
+              </h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', fontSize: '13px', color: '#334155' }}>
+                <div>📞 <strong>{isMr ? 'मोबाईल:' : 'Phone:'}</strong> {sub.phone || '-'}</div>
+                <div>🏷️ <strong>{isMr ? 'जात / प्रवर्ग:' : 'Caste:'}</strong> {sub.caste || '-'} {sub.caste_category ? `(${sub.caste_category})` : ''}</div>
+                <div>👮 <strong>{isMr ? 'सर्व्हे अधिकारी:' : 'Officer:'}</strong> {sub.field_worker || '-'}</div>
+                <div>📍 <strong>{isMr ? 'पत्ता / गाव:' : 'Address:'}</strong> {sub.address || '-'}</div>
+              </div>
+            </div>
+
+            {/* Voting Summary Cards */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
+              <div style={{ padding: '14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '700' }}>{isMr ? 'एकूण कुटुंब सदस्य' : 'Total Family Members'}</div>
+                <div style={{ fontSize: '24px', fontWeight: '850', color: '#0f172a', marginTop: '4px' }}>{totalMembers}</div>
+              </div>
+              <div style={{ padding: '14px', borderRadius: '10px', background: '#ecfdf5', border: '1.5px solid #86efac' }}>
+                <div style={{ fontSize: '12px', color: '#15803d', fontWeight: '750' }}>🗳️ {isMr ? 'मतदान करू शकणारे सदस्य' : 'Members Who Can Vote'}</div>
+                <div style={{ fontSize: '24px', fontWeight: '850', color: '#166534', marginTop: '4px' }}>
+                  {canVoteCount} <span style={{ fontSize: '13px', fontWeight: '700' }}>/ {totalMembers}</span>
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#15803d', marginTop: '2px' }}>
+                  {isMr ? `कुटुंबातील ${canVoteCount} जण मतदान करू शकतात` : `${canVoteCount} of ${totalMembers} eligible to vote`}
+                </div>
+              </div>
+              <div style={{ padding: '14px', borderRadius: '10px', background: '#eff6ff', border: '1px solid #bfdbfe' }}>
+                <div style={{ fontSize: '12px', color: '#1d4ed8', fontWeight: '700' }}>{isMr ? 'मतदार ओळखपत्र (EPIC) असलेले' : 'With Voter ID (EPIC)'}</div>
+                <div style={{ fontSize: '24px', fontWeight: '850', color: '#1e40af', marginTop: '4px' }}>{withEpicCount}</div>
+              </div>
+            </div>
+
+            {/* All Family Members List (3.1, 3.2, ...) */}
+            <div>
+              <h3 style={{ margin: '0 0 10px', fontSize: '15.5px', fontWeight: '800', color: '#0f172a' }}>
+                👨‍👩‍👧‍👦 {isMr ? `सर्व कुटुंब सदस्यांची माहिती (${membersArr.length})` : `All Family Members (${membersArr.length})`}
+              </h3>
+              {membersArr.length === 0 ? (
+                <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', background: '#f8fafc', borderRadius: '8px' }}>
+                  {isMr ? 'सदस्यांची माहिती उपलब्ध नाही.' : 'No member details recorded.'}
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '10px' }}>
+                  {membersArr.map((m, idx) => {
+                    const mCode = m.member_code || `${sub.raw_id || sub.id}.${idx + 1}`;
+                    const canVote = m.has_voter_id === 'YES' || (m.age && Number(m.age) >= 18);
+                    return (
+                      <div key={m.id || idx} style={{ padding: '12px 14px', background: '#f8fafc', borderRadius: '10px', border: '1px solid #cbd5e1' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                          <span style={{ fontSize: '11.5px', fontWeight: '800', background: '#dbeafe', color: '#1d4ed8', padding: '2px 8px', borderRadius: '6px' }}>
+                            {mCode}
+                          </span>
+                          <span style={{
+                            fontSize: '11px',
+                            fontWeight: '750',
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            background: canVote ? '#dcfce7' : '#fee2e2',
+                            color: canVote ? '#166534' : '#991b1b',
+                          }}>
+                            {canVote ? (isMr ? '✓ मतदान करू शकतात' : '✓ Can Vote') : (isMr ? 'मतदान नाही' : 'Cannot Vote')}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '14px', fontWeight: '800', color: '#0f172a', marginBottom: '4px' }}>
+                          {m.full_name || m.name || '-'}
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#475569', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <div>{isMr ? 'नाते:' : 'Relation:'} <strong>{m.relation || '-'}</strong></div>
+                          <div>{isMr ? 'वय / जन्मतारीख:' : 'Age / DOB:'} <strong>{m.age || '-'}</strong> {m.dob ? `(${m.dob})` : ''}</div>
+                          <div>{isMr ? 'जात:' : 'Caste:'} <strong>{m.caste || sub.caste || '-'}</strong></div>
+                          <div>{isMr ? 'मतदार ओळखपत्र (EPIC):' : 'Voter ID:'} <strong>{m.voter_id_no || (m.has_voter_id === 'YES' ? 'होय' : 'नाही')}</strong></div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Custom Question Answers */}
+            {customEntries.length > 0 && (
+              <div>
+                <h3 style={{ margin: '0 0 10px', fontSize: '15.5px', fontWeight: '800', color: '#0f172a' }}>
+                  📝 {isMr ? 'प्रश्नांची उत्तरे' : 'Question Answers'}
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                  {customEntries.map(([k, v]) => (
+                    <div key={k} style={{ padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '13px' }}>
+                      <div style={{ fontWeight: '700', color: '#475569', marginBottom: '2px' }}>{k}</div>
+                      <div style={{ fontWeight: '700', color: '#0f172a' }}>{Array.isArray(v) ? v.join(', ') : String(v ?? '')}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* ============================================================== */}
       {/* VIEW 3: OTHER PROJECT FORMS GALLERY                            */}
@@ -3792,7 +4274,7 @@ function HouseholdSurveyForm({ user, language: appLang = 'en' }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '24px' }}>🚀</span>
                 <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '850', color: '#0f172a' }}>
-                  {isMr ? 'फॉर्म प्रकाशित करा (Publish Form)' : 'Publish Survey Form'}
+                  {isMr ? 'फॉर्म प्रकाशित करा' : 'Publish Survey Form'}
                 </h3>
               </div>
               <button

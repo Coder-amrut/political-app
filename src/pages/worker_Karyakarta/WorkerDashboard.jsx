@@ -185,7 +185,30 @@ export default function WorkerDashboard() {
 
   const [voterData, setVoterData] = useState([]);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('Dashboard');
+  const [activeTab, setActiveTabState] = useState('Dashboard');
+  const [tabHistory, setTabHistory] = useState([]);
+
+  const setActiveTab = useCallback((nextOrUpdater) => {
+    setActiveTabState((prev) => {
+      const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(prev) : nextOrUpdater;
+      if (next && next !== prev) {
+        if (next === 'Dashboard') {
+          setTabHistory([]);
+        } else {
+          setTabHistory((h) => [...h.slice(-19), prev]);
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const handleTabBack = useCallback(() => {
+    setTabHistory((h) => {
+      const prevTab = h.length > 0 ? h[h.length - 1] : 'Dashboard';
+      setActiveTabState(prevTab || 'Dashboard');
+      return h.slice(0, -1);
+    });
+  }, []);
   const [language, setLanguage] = useState(() => {
     try {
       const stored = localStorage.getItem('karyakarta_lang');
@@ -487,6 +510,12 @@ export default function WorkerDashboard() {
   };
 
   const loadComplaints = async () => {
+    const isDemoSession = (localStorage.getItem('worker_auth_token') || '').startsWith('demo_token_');
+    if (isDemoSession) {
+      const cachedDemo = getWorkerCache('demo_complaints');
+      if (Array.isArray(cachedDemo)) setComplaintsData(cachedDemo);
+      return;
+    }
     try {
       const data = await workerApi.getComplaints();
       if (Array.isArray(data) && data.length > 0) setComplaintsData(data);
@@ -634,6 +663,35 @@ export default function WorkerDashboard() {
       return;
     }
 
+    const isDemoSession = (localStorage.getItem('worker_auth_token') || '').startsWith('demo_token_');
+    if (isDemoSession) {
+      const demoComplaint = {
+        id: Date.now(),
+        complaint_code: `TAK-${String(Date.now()).slice(-4)}`,
+        ...payload,
+        status: 'Pending',
+        created_at: new Date().toISOString(),
+      };
+      setComplaintsData((prev) => {
+        const next = [demoComplaint, ...prev];
+        cacheWorkerData('demo_complaints', next);
+        return next;
+      });
+      alert(isMr ? '✓ तक्रार / समस्या यशस्वीरीत्या नोंदवली गेली!' : '✓ Citizen complaint registered successfully!');
+      setIsAddingComplaint(false);
+      setComplaintFormData({
+        name: '',
+        phone: '',
+        category: 'पाणी पुरवठा (Water Supply)',
+        desc: '',
+        urgency: 'मध्यम (Medium)',
+        photo: null,
+        location: '',
+      });
+      setComplaintDuplicateWarning(null);
+      return;
+    }
+
     setSubmittingComplaint(true);
     try {
       await workerApi.storeComplaint(payload);
@@ -653,7 +711,7 @@ export default function WorkerDashboard() {
       loadOverview();
     } catch (err) {
       console.error('Failed to submit complaint:', err);
-      alert(isMr ? 'तक्रार नोंदवताना त्रुटी आली.' : 'Failed to register complaint.');
+      alert(err?.message || (isMr ? 'तक्रार नोंदवताना त्रुटी आली.' : 'Failed to register complaint.'));
     } finally {
       setSubmittingComplaint(false);
     }
@@ -676,6 +734,12 @@ export default function WorkerDashboard() {
     }, 30000);
     return () => clearInterval(timer);
   }, [loadTasks]);
+
+  useEffect(() => {
+    if (activeTab === 'Survey') {
+      loadSurveys();
+    }
+  }, [activeTab]);
 
   const handleCreateTask = async (e) => {
     e.preventDefault();
@@ -919,6 +983,15 @@ export default function WorkerDashboard() {
   };
 
   const handleUpdateComplaintStatus = async (id, newStatus) => {
+    const isDemoSession = (localStorage.getItem('worker_auth_token') || '').startsWith('demo_token_');
+    if (isDemoSession) {
+      setComplaintsData((prev) => {
+        const next = prev.map((c) => (c.id === id || c.complaint_code === id ? { ...c, status: newStatus } : c));
+        cacheWorkerData('demo_complaints', next);
+        return next;
+      });
+      return;
+    }
     try {
       await workerApi.updateComplaintStatus(id, newStatus);
       setComplaintsData((prev) => prev.map((c) => (c.id === id || c.complaint_code === id ? { ...c, status: newStatus } : c)));
@@ -1474,6 +1547,7 @@ export default function WorkerDashboard() {
           checkDuplicateField={checkDuplicateField}
           surveyDuplicateWarning={surveyDuplicateWarning}
           setSurveyDuplicateWarning={setSurveyDuplicateWarning}
+          onRefreshSurveys={loadSurveys}
         />
       );
     }
@@ -2453,6 +2527,11 @@ export default function WorkerDashboard() {
 
         {/* PAGE CONTENT CONTAINER */}
         <div className="worker-content-container">
+          {activeTab !== 'Dashboard' && (
+            <div style={{ marginBottom: '12px' }}>
+              <BackButton lang={isMr ? 'mr' : 'en'} onBack={handleTabBack} />
+            </div>
+          )}
           {renderContent()}
         </div>
 
